@@ -98,6 +98,8 @@ describe("sharing", () => {
     ["AUTHOR", "Ada Lovelace"],
     ["SIGNING_KEY_ID", "release-2026"],
     ["CACHE_KEY", "node-modules"],
+    ["API_KEY_HEADER", "X-Acme-Api-Key"],
+    ["TOKEN_FORMAT", "opaque-v2"],
     ["PRIMARY_KEY", "order_number"],
     ["PUBLIC_KEY", "release-2026"],
     ["SORT_KEY", "created_at"],

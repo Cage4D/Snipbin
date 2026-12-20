@@ -1,11 +1,12 @@
+import { SETTING_ENDINGS } from "@snipbin/redact";
+
 /** AUTH also starts AUTHOR, as in GIT_AUTHOR_NAME, which is no secret. AUTHORIZATION is. */
 const SECRET_NAME = /TOKEN|SECRET|PASSWORD|PASSWD|(?:API|PRIVATE)_?KEY|(?:SIGNING|ENCRYPTION|ADMIN|SDK)_?KEY$|_PASS$|MNEMONIC|SEED_?PHRASE|CREDENTIAL|AUTH(?!OR(?:S|ITY)?(?:_|$))/i;
 /**
  * AUTH_MODE=production is a setting. Removing its value would take an ordinary word out of the
  * whole log. Judged by name only: a weak password looks just like a setting.
  */
-const SETTING_NAME =
-  /_(?:MODE|TYPE|KIND|PROVIDER|METHOD|STRATEGY|STORE|HELPER|ENGINE|BACKEND|DRIVER|HOST|PORT|REGION|ISSUER|DOMAIN|REALM|AUDIENCE|SCOPES?|ALGORITHM|NAME|USER|USERNAME|EMAIL|VERSION|ENABLED|LENGTH|LIMIT|TTL|FILE|PATH|DIR)$/i;
+const SETTING_NAME = new RegExp(`_(?:${SETTING_ENDINGS})$`, "i");
 const MIN_LENGTH = 8;
 
 /**

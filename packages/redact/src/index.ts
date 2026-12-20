@@ -2,6 +2,7 @@ import { colourCodesIn, stripAnsi } from "./ansi.js";
 import { exactValues, wholeMatch, type Matcher, type Range } from "./matchers.js";
 import { CUSTOM_RULE, KNOWN_VALUE_RULE, labelFor, MATCHING_RULES, RULES } from "./rules.js";
 
+export { SETTING_ENDINGS } from "./checks.js";
 export { stripAnsi, type StrippedText } from "./ansi.js";
 export { labelFor, MANUAL_RULE, RULES, RULESET_VERSION, type RuleInfo } from "./rules.js";
 

@@ -10,7 +10,7 @@ export function shannonEntropy(value: string): number {
 }
 
 const PLACEHOLDER =
-  /^(?:change_?me.{0,10}|your[-_].{0,60}|example.{0,20}|placeholder|redacted|removed|\[(?:masked|redacted|removed|filtered|hidden|secret)[^\]]{0,40}\]|undefined|null|none|true|false|x{3,}|\*{3,}.{0,4}|\.{3,}|<[^>]{0,80}>|\$\{[^}]{0,80}\}|\$\([^)]{0,80}\)|\$[A-Za-z_]\w{0,60}|%[A-Za-z_]\w{0,60}%|\{\{?[^}]{0,80}\}?\}|%[sdv])$/i;
+  /^(?:change_?me.{0,10}|your[-_].{0,60}|example.{0,20}|placeholder|redacted|removed|\[(?:masked|redacted|removed|filtered|hidden|secret|secure)[^\]]{0,40}\]|undefined|null|none|true|false|x{3,}|\*{3,}.{0,4}|\.{3,}|<[^>]{0,80}>|\$\{[^}]{0,80}\}|\$\([^)]{0,80}\)|\$[A-Za-z_]\w{0,60}|%[A-Za-z_]\w{0,60}%|\{\{?[^}]{0,80}\}?\}|%[sdv])$/i;
 
 export function isPlaceholder(value: string): boolean {
   return PLACEHOLDER.test(value);
@@ -75,8 +75,11 @@ export function isBasicCredentials(value: string): boolean {
   }
 }
 
-/** Names that contain a secret word but hold something else, e.g. TOKEN_FILE or PASSWORD_ALGORITHM. */
-const HARMLESS_NAME_END = /(?:file|path|dir|name|_id|arn|length|count|type|ttl|limit|header|algorithm|format|backend|provider)$/i;
+/** Names that contain a secret word but end like this hold a setting, e.g. TOKEN_FILE or PASSWORD_ALGORITHM. */
+export const SETTING_ENDINGS =
+  "algorithm|arn|audience|backend|count|dir|domain|driver|email|enabled|engine|file|format|header|helper|host|issuer|kind|length|limit|method|mode|name|path|port|provider|realm|region|scopes?|store|strategy|ttl|type|user|username|version";
+/** In a log "_id" is harmless too. In the environment it isn't: Vault's SECRET_ID is a secret. */
+const HARMLESS_NAME_END = new RegExp(`(?:${SETTING_ENDINGS}|_id)$`, "i");
 const CODE_REFERENCE = /^[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*)+[;,)]?$/;
 const FUNCTION_CALL = /^(?:await|new)?[\w$.]{1,80}\(/;
 const FILE_PATH = /^(?:~|\.{1,2}|[A-Z]:)?(?:[/\\][A-Z]?[a-z0-9_.@-]+){2,}[/\\]?$/;
