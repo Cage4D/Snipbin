@@ -33,7 +33,7 @@ export function Footer() {
             <h2>Project</h2>
             <ul>
               <li><a href={GITHUB_URL}>GitHub</a></li>
-              <li><a href={BENCHMARK_URL}>Redaction benchmark</a></li>
+              <li><a href={BENCHMARK_URL}>Detection benchmark</a></li>
               <li><span>Code Olympics 2026</span></li>
             </ul>
           </div>
