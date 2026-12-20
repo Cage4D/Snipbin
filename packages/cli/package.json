@@ -1,6 +1,6 @@
 {
   "name": "snipbin",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Share terminal logs without leaking secrets. Secrets are removed on your machine before anything is uploaded.",
   "license": "MIT",
   "author": "Cage4D",

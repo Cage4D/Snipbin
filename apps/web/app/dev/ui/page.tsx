@@ -30,9 +30,9 @@ const receipt: PasteView["receipt"] = {
   receivedBytes: 84_212,
   sha256: "3f9a0c71".repeat(8),
   serverScanFindings: 0,
-  rulesetVersion: "1.2.0",
+  rulesetVersion: "1.3.0",
   redactedOn: "your terminal",
-  clientVersion: "snipbin-cli 0.3.0",
+  clientVersion: "snipbin-cli 0.4.0",
   reportedRedactions: summary,
 };
 const demos: PasteSummary[] = ["jest: 3 failing tests", "next build: Type error in app/page.tsx"].map((title, i) => ({
