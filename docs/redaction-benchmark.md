@@ -1,10 +1,10 @@
 # Redaction benchmark
 
-Rules version 1.2.0. Made by `pnpm bench:redact`, which you can run yourself. Every secret here is fake and
+Rules version 1.3.0. Made by `pnpm bench:redact`, which you can run yourself. Every secret here is fake and
 built at runtime, so none is in this repository.
 
-- **Caught:** 159 of 159 samples
-- **Harmless text left alone:** 28 of 28
+- **Caught:** 164 of 164 samples
+- **Harmless text left alone:** 32 of 32
 
 These samples were written by hand to cover each format in the places it turns up in logs. They show what the rules
 do; they are not a random sample of real logs, so don't read the first number as a real-world catch rate.
@@ -46,9 +46,11 @@ names the correct kind. When a name such as `TOKEN=` is the better clue, it may 
 | Password in a .netrc file | 2 of 2 | 2 of 2 |
 | Session cookie | 2 of 2 | 2 of 2 |
 | Password in a curl command | 2 of 2 | 2 of 2 |
+| Keystore password | 2 of 2 | 2 of 2 |
+| Wallet seed phrase | 2 of 2 | 2 of 2 |
 | Database password | 5 of 5 | 5 of 5 |
 | Password in a URL | 3 of 3 | 3 of 3 |
-| Secret value | 7 of 7 | 7 of 7 |
+| Secret value | 8 of 8 | 8 of 8 |
 
 ## Harmless text
 
@@ -81,6 +83,10 @@ names the correct kind. When a name such as `TOKEN=` is the better clue, it may 
 | Password already hidden | Yes |
 | Password masked by CI | Yes |
 | Name of a header | Yes |
+| Cache key | Yes |
+| Database key name | Yes |
+| Compiler option | Yes |
+| Definition of a mnemonic | Yes |
 | Setting about passwords | Yes |
 
 ## What it misses
@@ -89,7 +95,11 @@ names the correct kind. When a name such as `TOKEN=` is the better clue, it may 
 |---|---|---|
 | A random value with nothing naming it | Yes | Remove it by hand in the composer, or pipe from a terminal where the value is in an environment variable |
 | A password under 8 characters | Yes | `--also 'hunter\d'` |
-| A password after a space, in a command other than curl | Yes | Remove it by hand, or pipe from a terminal where the value is in an environment variable |
+| A password after `mysql -p` | Yes | Put it in an environment variable with a name like `DB_PASSWORD`, so the command can look for its value |
+| A password after `ldapsearch -w`, or after a space in most commands | Yes | The same, or `--also='-w \S+'` |
+| A function argument in a stack trace | Yes | Remove it by hand in the composer, or keep it in an environment variable |
+| A value on the line after its name, as in a YAML block | Yes | Remove it by hand in the composer, or keep it in an environment variable |
+| A second copy of a password that could be an ordinary word | Yes | Remove it by hand in the composer |
 | A session id outside a Cookie header | Yes | `--also 'session_id=\S+'` |
 | A secret split over two lines by the program | Yes | Turn off line wrapping in the program that prints it |
 | Names, emails and hostnames | Yes | Remove them by hand: they are private, but not secrets |
@@ -108,8 +118,8 @@ For the second set, the expected results were saved before the command was first
 | Secrets caught in output from real tools | 6 of 6 | **11 of 12**, in 5 logs |
 | Environment variable values caught | not scored | **9 of 12** |
 
-The rules were then improved with both sets of logs: rules 1.1.0 with the first, rules 1.2.0 with the second. They now
-catch all 64 secrets in the first set and 133 of 148 in the second (134 with the correction below). Those are no longer blind results.
+The rules were then improved with both sets of logs. After fixing what the tests found, so no longer blind, rules 1.3.0
+catch all 64 secrets in the first set and 136 of 148 in the second (137 with the correction below), and leave all the harmless logs alone.
 
 We ran the second set again with a separate script and got the same scores. Reading the output showed three places where
 the scores above are a little off:
@@ -119,7 +129,7 @@ the scores above are a little off:
   it's 9 of 10.
 - One of the four false alarms changed nothing. The command only reported markers that were already in the log.
 
-What the second test missed, before rules 1.2.0:
+What version 0.2.0 missed in the second test:
 
 - **Values with nothing naming them:** 4, such as a password in a Python list or in a PHP stack trace.
 - **Passwords after a command option:** 4, from `mysql -p…`, `ldapsearch -w` and `jarsigner`. A `.netrc` file, which also
@@ -132,11 +142,11 @@ What the second test missed, before rules 1.2.0:
   whose username is an email address, and a Bearer token in JSON under the name `authHeader`.
 - **Environment variables named `SIGNING_KEY` and `ENCRYPTION_KEY`:** their values stayed in the log.
 
-It also removed harmless text from three logs, which rules 1.2.0 leave alone: a password that was already `[MASKED]`, the header name in
+It also removed harmless text from three logs, which newer rules leave alone: a password that was already `[MASKED]`, the header name in
 `API_KEY_HEADER=`, and settings such as `PASSWORD_ALGORITHM=argon2id`.
 
-The second test has limits too. Gemini had read the source of version 0.1.0 before it wrote these logs. The logs are short,
-and their mix of secrets was chosen for variety, so don't read the score as a catch rate for real logs.
+The second test has limits too. It ran in the same conversation as Gemini's earlier audit, so Gemini remembered the
+source of version 0.1.0 when it wrote these logs. It didn't look at 0.2.0 first. The logs are short, and their mix of secrets was chosen for variety, so don't read the score as a catch rate for real logs.
 
 ## Speed
 
@@ -144,6 +154,6 @@ Median of 7 runs on 1 MB of text, the largest log Snipbin accepts. Node 26.14.0,
 
 | Log | Time |
 |---|---|
-| Ordinary coloured log | 45 ms |
-| A secret on every tenth line | 101 ms |
-| One 1 MB line | 14 ms |
+| Ordinary coloured log | 125 ms |
+| A secret on every tenth line | 313 ms |
+| One 1 MB line | 28 ms |

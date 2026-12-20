@@ -193,9 +193,11 @@ Rules (each has an id, a label for people, a pattern, and optional checks):
 | `discord-webhook` | Discord webhook URL | `discord.com/api/webhooks/<id>/<token>` | length |
 | `telegram-token` | Telegram bot token | 8–10 digits, `:`, 35 characters | mixed case |
 | `azure-key` | Azure storage key | `AccountKey=` + base64 in a connection string | length |
-| `azure-signature` | Azure URL signature | `sig=` in a shared access URL | length, entropy |
+| `azure-signature` | Azure URL signature | `sig=` in a URL that also has `sv=` and another shared access parameter | length, entropy |
 | `docker-login` | Docker login | the `"auth"` value in a Docker config | must decode to `user:password` |
 | `netrc-password` | Password in a .netrc file | `machine … login … password …` | not `$VAR` |
+| `keystore-password` | Keystore password | the value after `-storepass` or `-keypass` | ≥ 6 chars, not a plain word |
+| `seed-phrase` | Wallet seed phrase | 12 to 24 words after a name with `MNEMONIC` or `SEED_PHRASE` | a multiple of 3 words |
 | `jwt` | JSON Web Token | three base64url parts, first decodes to JSON with `alg` | decode header |
 | `private-key` | Private key | `-----BEGIN ... PRIVATE KEY-----` block, multi-line | — |
 | `auth-header` | Authorization header | the credential after `Authorization: Bearer`, `Basic` or `Token`, and after `Bearer` under any other name | entropy, not a word; Basic must decode to `user:password` |
@@ -203,13 +205,14 @@ Rules (each has an id, a label for people, a pattern, and optional checks):
 | `curl-password` | Password in a curl command | `curl -u user:password` → only the password part | not `$VAR` |
 | `database-password` | Database password | the same, for database schemes (`postgres`, `mysql`, `mongodb`, `redis`, …) | not `${VAR}` |
 | `url-password` | Password in a URL | `scheme://user:password@host` → only the password part | not `${VAR}` |
-| `assignment-secret` | Secret value | `NAME=value` / `"name": "value"` where NAME contains `PASSWORD`, `SECRET`, `TOKEN`, `API_KEY`, `PRIVATE_KEY`, `SIGNING_KEY`, `ENCRYPTION_KEY`, `ADMIN_KEY`, `SDK_KEY`, `CREDENTIAL`, or is like `DB_PASS` | value ≥ 8 chars (escaped quotes and backslashes count as part of it), Shannon entropy ≥ 3.0, not a placeholder (`changeme`, `xxx…`, `<…>`, `${…}`, `***`, `null`, `true/false`) |
+| `assignment-secret` | Secret value | `NAME=value` / `"name": "value"` where NAME contains `PASSWORD`, `SECRET`, `TOKEN`, `API_KEY`, `PRIVATE_KEY`, `CREDENTIAL`, or ends in `SIGNING_KEY`, `ENCRYPTION_KEY`, `ADMIN_KEY`, `SDK_KEY` or `_PASS` | value ≥ 8 chars (escaped quotes and backslashes count as part of it), Shannon entropy ≥ 3.0, not a placeholder (`changeme`, `xxx…`, `<…>`, `${…}`, `***`, `null`, `true/false`) |
 | `known-value` | Secret from your environment | exact match of a `knownValues` entry | values < 8 chars ignored |
 
 Must **not** redact (negative corpus, tested): git SHAs, UUIDs, `sha512-…` npm integrity strings, `sha256:…` image digests, base64 in data URIs inside HTML snapshots, ordinary file paths and URLs without credentials, version strings, placeholders listed above.
 
 Engineering rules:
 - **ANSI-aware matching.** Coloured output can put escape codes inside a secret. Strip ANSI to plain text with an offset map, match on the plain text, then remove the original ranges (including any escape codes inside them). Test with a token split by a colour code.
+- **Other copies**: once a rule finds a secret, every other exact copy of it in the log goes too. Only for values of 8 or more characters that look generated, so a password such as `postgres16` never takes the same word out of the rest of the log.
 - **Overlaps**: merge overlapping findings; the longest match wins; ties go to the more specific rule (order in `RULES`). Deterministic output for the same input.
 - **ReDoS-safe**: no nested quantifiers; every pattern bounded. Test: a 1 MB single line of near-matches finishes in under 200 ms.
 - `\r\n` and lone `\r` must not break line-based rules.
@@ -227,11 +230,11 @@ Options: --title <text>  --expires 1h|1d|7d (default 1d)  --server <url> (env SN
 
 Behaviour:
 - **stdin is a TTY and no file given** → print usage and exit 2 (don't hang waiting for input).
-- **Env-value scan (P1, on by default)**: collect values of env vars whose names match `/(TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|PRIVATE_?KEY|SIGNING_?KEY|ENCRYPTION_?KEY|ADMIN_?KEY|SDK_?KEY|_PASS$|CREDENTIAL|AUTH)/i`, except settings such as `AUTH_MODE` or `SECRETS_REGION` (judged by name, never by value), length ≥ 8, and pass them as `knownValues`. Values never leave the machine and are never printed.
+- **Env-value scan (P1, on by default)**: collect values of env vars whose names match `/(TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|PRIVATE_?KEY|(SIGNING|ENCRYPTION|ADMIN|SDK)_?KEY$|_PASS$|MNEMONIC|SEED_?PHRASE|CREDENTIAL|AUTH)/i`, except settings such as `AUTH_MODE` or `SECRETS_REGION` (judged by name, never by value), length ≥ 8, and pass them as `knownValues`. Values never leave the machine and are never printed.
 - **Over 1 MB**: keep the **last** 1 MB (errors are at the end of logs), prepend `[snipbin: first N lines trimmed to fit 1 MB]`, and say so on stderr.
 - **Same log, same fingerprint**: line endings, progress bars and cursor codes are tidied by the same `normalizeLog` the website uses.
 - **Binary input**: refuse locally with the same rule as the server, exit 1.
-- Output: summary on **stderr** (`Removed 3 secrets: AWS access key ×1, GitHub token ×1, database password ×1`), the link alone on **stdout** (so `| pbcopy` works).
+- Output: summary of what this run removed (not markers that were already there) on **stderr** (`Removed 3 secrets: AWS access key ×1, GitHub token ×1, database password ×1`), the link alone on **stdout** (so `| pbcopy` works).
 - Exit codes: 0 shared, 1 input problem, 2 usage, 3 network/server error (message includes the server's error `message`).
 - Network: 15 s timeout, one retry on connection errors, never retries a 4xx.
 

@@ -133,7 +133,7 @@ Most misses were service keys without a name the rules know, passwords after a c
 characters, and values with nothing naming them. [The benchmark](docs/redaction-benchmark.md#blind-tests) lists every
 kind, with corrections to the score and the limits of the test.
 
-Version 0.3.0 fixes some of these misses and the false alarms that changed text. It hasn't had a blind test of its own.
+Later versions fix some of these misses and the false alarms that changed text. They haven't had a blind test of their own.
 
 ## Tests
 

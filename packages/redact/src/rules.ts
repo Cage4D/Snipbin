@@ -2,7 +2,7 @@ import { isBasicCredentials, isJwt, isPlaceholder, isPassedPassword, isPortAfter
 import { afterOnLine, anyOf, pattern, privateKeyBlocks, type Matcher } from "./matchers.js";
 
 /** Bump whenever a rule changes. The API stores the version used to re-check each paste. */
-export const RULESET_VERSION = "1.2.0";
+export const RULESET_VERSION = "1.3.0";
 
 export interface RuleInfo {
   id: string;

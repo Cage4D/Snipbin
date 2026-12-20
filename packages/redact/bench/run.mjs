@@ -49,14 +49,16 @@ const inContext = {
   "discord-webhook": [fake.discordWebhookPath, (s) => [`POST https://discord.com/api/webhooks/${s} 429`, `WEBHOOK="https://discordapp.com/api/v10/webhooks/${s}"`]],
   "azure-key": [fake.azure, (s) => [`AccountName=acme;AccountKey=${s};EndpointSuffix=core.windows.net`]],
   "auth-header": [fake.bearer, (s) => [`> Authorization: Bearer ${s}`, `{"authorization":"Bearer ${s}"}`, `Authorization: token ${s}`, `{"authHeader":"Bearer ${s}"}`]],
-  "azure-signature": [fake.azureSignature, (s) => [`GET https://acme.blob.core.windows.net/x?sp=r&sig=${s} 403`, `"x?sp=r\\u0026sig=${s}"`]],
+  "azure-signature": [fake.azureSignature, (s) => [`GET https://acme.blob.core.windows.net/x?sv=2024-11-04&sp=r&sig=${s} 403`, `"x?sv=2024-11-04\\u0026sp=r\\u0026sig=${s}"`]],
   "docker-login": [fake.basic, (s) => [`"ghcr.io": { "auth": "${s}" }`]],
   "netrc-password": [fake.password, (s) => [`machine git.acme.dev login ci password ${s}`, `machine git.acme.dev\n  login ci\n  password ${s}`]],
   "session-cookie": [fake.session, (s) => [`> Cookie: theme=dark; session_id=${s}; lang=en`, `< set-cookie: connect.sid=${s}; Path=/; HttpOnly`]],
   "curl-password": [fake.password, (s) => [`+ curl -fsS -u ci:${s} https://repo.acme.dev/x`, `curl --user 'ci:${s}' https://repo.acme.dev/x`]],
+  "keystore-password": [fake.password, (s) => [`jarsigner -storepass ${s} app.jar`, `keytool -keypass ${s} -alias x`]],
+  "seed-phrase": [fake.seedPhrase, (s) => [`WALLET_MNEMONIC="${s}"`, `SEED_PHRASE=${s}`]],
   "database-password": [fake.password, (s) => ["postgres", "mysql", "mongodb+srv", "redis", "amqp"].map((scheme) => databaseUrl(s, scheme))],
   "url-password": [fake.password, (s) => [`https://ci:${s}@registry.acme.dev/v2/`, `cloning https://bot:${s}@git.acme.dev/shop.git`, `smtps://noreply@acme.dev:${s}@smtp.acme.dev:587`]],
-  "assignment-secret": [fake.password, (s) => [`DB_PASSWORD=${s}`, `"client_secret": "${s}"`, `apiKey: '${s}'`, `export ACME_TOKEN="${s}"`, `--password=${s}`, `SIGNING_KEY=${s}`, `ansible_ssh_pass=${s}`]],
+  "assignment-secret": [fake.password, (s) => [`DB_PASSWORD=${s}`, `"client_secret": "${s}"`, `apiKey: '${s}'`, `export ACME_TOKEN="${s}"`, `--password=${s}`, `SIGNING_KEY=${s}`, `ansible_ssh_pass=${s}`, `DB_PASSWORD=${s}\nsent ${s} again`]],
 };
 
 const harmless = {
@@ -87,13 +89,21 @@ const harmless = {
   "Password already hidden": "postgres://app:***@db:5432/shop",
   "Password masked by CI": "postgres://app:[MASKED]@db:5432/shop",
   "Name of a header": "API_KEY_HEADER=X-Acme-Api-Key",
+  "Cache key": "CACHE_KEY=node-modules-Kx81pr0dZq47",
+  "Database key name": "PRIMARY_KEY=order_Kx81pr0dZq47",
+  "Compiler option": "opt_pass=loop-vectorize",
+  "Definition of a mnemonic": "mnemonic: the short name that stands for one machine instruction in assembly code",
   "Setting about passwords": "PASSWORD_ALGORITHM=argon2id",
 };
 
 const knownMisses = [
   ["A random value with nothing naming it", `using ${fake.password}`, "Remove it by hand in the composer, or pipe from a terminal where the value is in an environment variable"],
   ["A password under 8 characters", `DB_PASSWORD=${["hun", "ter2"].join("")}`, "`--also 'hunter\\d'`"],
-  ["A password after a space, in a command other than curl", `mysqldump --password ${fake.password} shop`, "Remove it by hand, or pipe from a terminal where the value is in an environment variable"],
+  ["A password after `mysql -p`", `mysql -u app -p${fake.password} shop`, "Put it in an environment variable with a name like `DB_PASSWORD`, so the command can look for its value"],
+  ["A password after `ldapsearch -w`, or after a space in most commands", `ldapsearch -D cn=ci -w ${fake.password}`, "The same, or `--also='-w \\S+'`"],
+  ["A function argument in a stack trace", `#0 db.php(12): PDO->__construct('mysql:host=db', 'webapp', '${fake.password}')`, "Remove it by hand in the composer, or keep it in an environment variable"],
+  ["A value on the line after its name, as in a YAML block", `db_password: |-\n  ${fake.password}`, "Remove it by hand in the composer, or keep it in an environment variable"],
+  ["A second copy of a password that could be an ordinary word", `starting postgres${"16"} container`, "Remove it by hand in the composer"],
   ["A session id outside a Cookie header", `session_id=${fake.session.replace("%3A", "")} started`, "`--also 'session_id=\\S+'`"],
   ["A secret split over two lines by the program", `${fake.github.slice(0, 20)}\n${fake.github.slice(20)}`, "Turn off line wrapping in the program that prints it"],
   ["Names, emails and hostnames", "customer ada@example.com on db-1.acme.internal", "Remove them by hand: they are private, but not secrets"],
