@@ -17,3 +17,7 @@ allowBuilds:
   "@swc/core": false
   esbuild: true
   sharp: false
+
+# Prisma's command line pins an older version with a known weakness (GHSA-7589-6fvf-x4pw).
+overrides:
+  "effect@<3.22.1": ^3.22.1
