@@ -1,6 +1,5 @@
 import { countMarkers, redact, type Finding } from "@snipbin/redact";
-import { findLogProblem, keepEnd, type LogProblem, type RedactionSummary } from "@snipbin/shared";
-import { normalizeLog } from "./ansi";
+import { findLogProblem, keepEnd, normalizeLog, type LogProblem, type RedactionSummary } from "@snipbin/shared";
 
 /** Runs the checks away from the page, so a 1 MB log never freezes typing. */
 export type WorkerRequest =

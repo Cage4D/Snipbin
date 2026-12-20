@@ -1,5 +1,5 @@
 import { stripAnsi, type Finding } from "@snipbin/redact";
-import { normalizeLog } from "./ansi";
+import { normalizeLog } from "@snipbin/shared";
 
 /**
  * The editor shows plain text but remembers the colour codes around it, so a pasted log keeps its

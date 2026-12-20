@@ -1,5 +1,6 @@
+import { normalizeLog } from "@snipbin/shared";
 import { describe, expect, it } from "vitest";
-import { contrast, normalizeLog, parseLog, raiseContrast, type Line } from "@/lib/ansi";
+import { contrast, parseLog, raiseContrast, type Line } from "@/lib/ansi";
 
 const textOf = (lines: Line[]) =>
   lines.map((line) => line.map((segment) => (segment.kind === "removed" ? `<${segment.label}>` : segment.text)).join(""));
@@ -34,6 +35,7 @@ describe("parseLog", () => {
   });
   it("drops everything that isn't colour", () => {
     expect(normalizeLog("\u001b]0;title\u0007a\u001b[2K\u001b[1Ab\u001b]8;;https://x\u001b\\c\u0000\u001b(Bd\u001b")).toBe("abcd");
+    expect(normalizeLog("\u001b]0;never closed\nnext line")).toBe("\nnext line");
   });
 });
 

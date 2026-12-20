@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { countMarkers, redact } from "@snipbin/redact";
+import { countMarkers } from "@snipbin/redact";
 import {
   BINARY_PROBLEM,
   EMPTY_PROBLEM,
@@ -10,6 +10,7 @@ import {
   MAX_TITLE_LENGTH,
   pluralize,
 } from "@snipbin/shared";
+import { cleanLog } from "./clean.js";
 import { VERSION } from "./config.js";
 import { secretEnvValues } from "./env-values.js";
 import { CliError, EXIT } from "./errors.js";
@@ -46,14 +47,15 @@ async function share(io: Io): Promise<number> {
     return EXIT.usage;
   }
 
-  const log = (await readLog(io, options)).toString("utf8");
+  // TextDecoder also drops the byte order mark Windows puts at the start of files, as browsers do.
+  const log = new TextDecoder().decode(await readLog(io, options));
   const problem = isEmptyLog(log) ? EMPTY_PROBLEM : isBinary(log) ? BINARY_PROBLEM : null;
   if (problem) throw new CliError(EXIT.input, problem.message);
 
   const rules = { knownValues: options.scanEnv ? secretEnvValues(io.env) : [], extraPatterns: options.also };
   // Clean the whole log before trimming it: a cut through a key would leave half of it unrecognisable.
-  const { text, isTrimmed, trimmedLines } = keepEnd(redact(log, rules).text);
-  const title = redact(cleanTitle(options), rules).text;
+  const { text, isTrimmed, trimmedLines } = keepEnd(cleanLog(log, rules));
+  const title = cleanLog(cleanTitle(options), rules);
   const redactions = countMarkers(text, title);
 
   if (isTrimmed) {

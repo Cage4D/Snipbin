@@ -106,6 +106,20 @@ describe("sharing", () => {
     },
   );
 
+  it("sends what the website would: final progress bars, plain line ends, no byte order mark", async () => {
+    await run(`\ufeffBuilding 10%\rBuilding 100%\r\nTOKEN=${fake.github}\r\n\u001b[2K\u001b[31mDone\u001b[0m\r\n`);
+    expect(received[0]!.body.content).toBe("Building 100%\nTOKEN=[REDACTED:github-token]\n\u001b[31mDone\u001b[0m\n");
+  });
+  it.each([
+    ["overwritten by a progress bar", (s: string) => `key ${s}\rdone          \r\n`],
+    ["split by a cursor code", (s: string) => `key ${s.slice(0, 12)}\u001b[K${s.slice(12)}\r\n`],
+    ["glued to a word by a cursor code", (s: string) => `key\u001b[2K${s}\r\n`],
+    ["in a window title", (s: string) => `\u001b]0;${s}\u0007title\r\n`],
+  ])("catches a key %s", async (_, print) => {
+    const { stdout } = await run(print(fake.openai), ["--dry-run"]);
+    expect(stdout).not.toContain(fake.openai.slice(-20));
+  });
+
   it("reads a file, removes --also matches and prints JSON", async () => {
     const file = join(mkdtempSync(join(tmpdir(), "snipbin-")), "build.log");
     writeFileSync(file, "ticket ACME-1234 and ACME-99");
