@@ -119,7 +119,11 @@ export function Composer({ startWithSample }: { startWithSample: boolean }) {
     setHasSelection(false);
   }
 
-  const sizeProblem = result?.problem?.code === "TOO_LARGE" ? tooLargeMessage(byteSize) : null;
+  // The cleaned log is what counts. A marker can be longer than the secret it replaces.
+  const sizeProblem =
+    result?.problem?.code === "TOO_LARGE"
+      ? `${byteSize <= MAX_CONTENT_BYTES ? "With its secrets replaced by markers, this" : "This"}${result.problem.message.slice("This".length)} ${TRIM_TIP}`
+      : null;
   const problem = refused?.message ?? sizeProblem ?? result?.problem?.message ?? null;
   const oversized = refused?.oversized ?? (sizeProblem ? new Blob([log.source]) : null);
   const canCreate = result !== null && problem === null && !isSubmitting;
