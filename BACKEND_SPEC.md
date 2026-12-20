@@ -133,7 +133,7 @@ No accounts. This matches the real use (drop a link in Slack) and keeps the gold
 
 - **Read**: anyone with the link. The id is 10 base62 characters from `crypto.randomBytes` (~59 bits), so links can't be guessed or enumerated. No listing of user pastes.
 - **Delete**: whoever holds the delete token returned once at creation (32 random bytes, base64url). Only its SHA-256 is stored; compare with `timingSafeEqual`.
-- **Rate limit**: `@nestjs/throttler`, 30 creates per IP per hour, 300 reads per IP per minute. Behind the proxy, trust `X-Forwarded-For` from the web container only (`app.set('trust proxy', 1)`).
+- **Rate limit**: our own guard (`@nestjs/throttler` can't load Nest 12 on Vercel), 30 creates per IP per hour, 300 reads per IP per minute. Behind the proxy, trust `X-Forwarded-For` from the web container only (`app.set('trust proxy', 1)`).
 
 ## 6. Business logic and edge cases
 

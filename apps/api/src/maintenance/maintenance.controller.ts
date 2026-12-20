@@ -1,15 +1,14 @@
 import { timingSafeEqual } from "node:crypto";
 import { Controller, Get, Headers } from "@nestjs/common";
-import { SkipThrottle } from "@nestjs/throttler";
 import { RULES, RULESET_VERSION } from "@snipbin/redact";
 import type { RulesView } from "@snipbin/shared";
 import { ApiException } from "../common/api-exception.js";
-import { CREATE_LIMITER, READ_LIMITER } from "../common/rate-limit.storage.js";
+import { RateLimit } from "../common/rate-limit.guard.js";
 import { PrismaService } from "../database/prisma.service.js";
 import { CleanupService } from "./cleanup.service.js";
 
 @Controller("api")
-@SkipThrottle({ [CREATE_LIMITER]: true, [READ_LIMITER]: true })
+@RateLimit("none")
 export class MaintenanceController {
   constructor(
     private readonly prisma: PrismaService,

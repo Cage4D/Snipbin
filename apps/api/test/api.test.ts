@@ -128,6 +128,15 @@ describe("creating a paste", () => {
 });
 
 describe("reading a paste", () => {
+  it("limits each reader to 300 a minute, without touching the health check", async () => {
+    const read = () => api().get("/api/demo-pastes").set("X-Forwarded-For", "203.0.113.9");
+    for (let i = 0; i < 300; i++) await read();
+    const blocked = await read();
+    expect([blocked.status, blocked.body.error.code]).toEqual([429, "RATE_LIMITED"]);
+    expect(Number(blocked.headers["retry-after"])).toBeGreaterThan(0);
+    expect((await api().get("/api/health").set("X-Forwarded-For", "203.0.113.9")).status).toBe(200);
+  });
+
   it("counts views and serves plain text", async () => {
     const { body } = await create({ content: "\u001b[31mred\u001b[0m <script>alert(1)</script>" });
     await api().get(`/api/pastes/${body.id}`);
