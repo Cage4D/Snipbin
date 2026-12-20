@@ -2,14 +2,17 @@
 
 import { Button, buttonClass } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
+import { DeleteLink } from "./delete-link";
 
 interface PasteActionsProps {
   pasteId: string;
   title: string;
   plainText: string;
+  /** False while the success banner is showing, which has its own Delete link. */
+  canDelete: boolean;
 }
 
-export function PasteActions({ pasteId, title, plainText }: PasteActionsProps) {
+export function PasteActions({ pasteId, title, plainText, canDelete }: PasteActionsProps) {
   function download() {
     const url = URL.createObjectURL(new Blob([plainText], { type: "text/plain" }));
     const link = document.createElement("a");
@@ -24,6 +27,7 @@ export function PasteActions({ pasteId, title, plainText }: PasteActionsProps) {
       <CopyButton label="Copy text" text={plainText} />
       <a className={buttonClass()} href={`/raw/${pasteId}`}>Raw</a>
       <Button onClick={download}>Download .txt</Button>
+      {canDelete && <DeleteLink pasteId={pasteId} size="md" />}
     </div>
   );
 }

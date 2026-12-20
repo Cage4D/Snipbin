@@ -25,7 +25,7 @@ export function PasteScreen({ paste, justCreated }: { paste: PasteView; justCrea
             <li>{paste.expiresAt ? `Expires ${timeUntil(paste.expiresAt)}` : "Never expires"}</li>
           </ul>
         </div>
-        <PasteActions pasteId={paste.id} title={title} plainText={stripAnsi(paste.content).plain} />
+        <PasteActions pasteId={paste.id} title={title} plainText={stripAnsi(paste.content).plain} canDelete={!justCreated} />
       </header>
       {removals.length > 0 ? (
         <ul className="paste-removals" aria-label="Removed before upload">

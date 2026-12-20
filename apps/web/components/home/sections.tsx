@@ -180,7 +180,7 @@ const features: Feature[] = [
   { icon: <ClockIcon />, title: "Links expire", body: "One hour, one day or seven days. Expired logs are deleted." },
   { icon: <LockIcon />, title: "Unguessable links", body: "Every link is random, and nothing is ever listed publicly." },
   { icon: <CrossIcon />, title: "Refuses binaries", body: "Paste a binary by mistake and Snipbin says so instead of uploading it." },
-  { icon: <BoxIcon />, title: "Delete anytime", body: "You get a delete link with every paste. One click and it’s gone." },
+  { icon: <BoxIcon />, title: "Delete anytime", body: "Changed your mind? Delete the link from the tab you made it in." },
   { icon: <PromptIcon />, title: "Works in CI", body: "The link goes to stdout and the summary to stderr, so scripts stay clean." },
   { icon: <StackIcon />, title: "Run your own", body: <>One <code>pnpm start</code> starts the whole thing on your machine.</> },
 ];

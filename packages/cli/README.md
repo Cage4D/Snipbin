@@ -19,6 +19,12 @@ The link goes to stdout and the summary to stderr, so `| pbcopy` and scripts wor
 | `--json` | Print the result as JSON |
 | `--server <url>` | Use your own Snipbin server (or set `SNIPBIN_SERVER`) |
 
+To delete a link before it expires, share with `--json` and keep the `id` and `deleteToken` it prints:
+
+```bash
+curl -X DELETE -H "X-Delete-Token: <deleteToken>" https://getsnipbin.vercel.app/api/pastes/<id>
+```
+
 Besides known key formats, it removes the exact values of environment variables with names like TOKEN, SECRET or
 PASSWORD. Those values never leave your machine. Patterns can miss things, so use `--dry-run` when in doubt.
 

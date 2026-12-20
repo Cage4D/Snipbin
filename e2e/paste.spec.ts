@@ -32,10 +32,12 @@ test("downloads and serves plain text", async ({ page }) => {
   expect(await raw.text()).not.toContain("\u001b");
 });
 
-test("the person who made a link can delete it, after confirming", async ({ page }) => {
+test("the person who made a link can delete it, even after a refresh", async ({ page }) => {
   await page.goto("/new");
   await page.getByRole("textbox", { name: "Log" }).fill("delete me");
   await page.getByRole("button", { name: "Create link" }).click();
+  await expect(page.getByText("Link created")).toBeVisible();
+  await page.reload();
   await page.getByRole("button", { name: "Delete link" }).click();
   await expect(page.getByRole("button", { name: "Cancel" })).toBeFocused();
   await page.keyboard.press("Escape");
@@ -44,11 +46,21 @@ test("the person who made a link can delete it, after confirming", async ({ page
   await expect(page.getByRole("heading", { name: "This link doesn’t exist" })).toBeVisible();
 });
 
+test("only the person who made a link is offered to delete it", async ({ page }) => {
+  await openDemo(page);
+  await expect(page.getByRole("button", { name: "Download .txt" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Delete link" })).toHaveCount(0);
+});
+
 test("says so when a link or page doesn't exist", async ({ page }) => {
   await page.goto("/p/zzzzzzzzzz");
   await expect(page.getByRole("heading", { name: "This link doesn’t exist" })).toBeVisible();
+  // The page has started loading by the time we know, so its status is 200. Search engines get this
+  // instead, and the API and the raw link answer 404.
+  await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
+  expect((await page.request.get("/raw/zzzzzzzzzz")).status()).toBe(404);
   const response = await page.goto("/nope");
   expect(response?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "This page doesn’t exist." })).toBeVisible();
-});
   expect((await page.goto("/dev/ui"))?.status()).toBe(404);
+});
