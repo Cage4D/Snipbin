@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snipbin Design System — gallery</title>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components/bundle.css">
+<style>
+body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--font-sans)}
+.g-nav{position:sticky;top:0;z-index:5;display:flex;gap:16px;flex-wrap:wrap;padding:14px 24px;background:var(--ground);border-bottom:1px solid var(--border);font-size:14px}
+.g-nav a{color:var(--ink-3);text-decoration:none}.g-nav a:hover{color:var(--ink)}
+.g-card{border-bottom:1px solid var(--border);padding:24px 0}
+.g-head{padding:0 24px}.g-head h2{margin:0;font:500 20px/1.2 var(--font-sans)}.g-head p{margin:4px 0 0;color:var(--ink-4);font-size:14px}
+</style></head><body>
+<nav class="g-nav" aria-label="Components"><a href="#Button">Button</a><a href="#Nav">Nav</a><a href="#Pill">Pill</a><a href="#Chip">Chip</a><a href="#LogPanel">LogPanel</a><a href="#RemovalPreview">RemovalPreview</a><a href="#Receipt">Receipt</a><a href="#Composer">Composer</a><a href="#Steps">Steps</a><a href="#DemoStrip">DemoStrip</a><a href="#BeforeAfter">BeforeAfter</a><a href="#CatchTable">CatchTable</a><a href="#FeatureRows">FeatureRows</a><a href="#Glow">Glow</a><a href="#Footer">Footer</a></nav>
+<section class="g-card" id="Button"><header class="g-head"><h2>Button</h2><p>Primary, secondary, text and the inline confirmation</p></header><div class="sb-root" style="display:grid;gap:20px">
+  <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+    <a class="sb-btn sb-btn--primary" href="#">Try it with a sample log <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></a>
+    <a class="sb-btn sb-btn--secondary" href="#">Paste a log</a>
+    <button class="sb-btn sb-btn--text" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="5" y="5" width="8" height="8" rx="1"/><path d="M3 11V3h8"/></svg><code>npm test 2&gt;&amp;1 | npx snipbin</code></button>
+    <a class="sb-btn sb-btn--primary sb-btn--sm" href="#">New paste</a>
+  </div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+    <button class="sb-btn sb-btn--secondary" type="button" id="cp"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="5" y="5" width="8" height="8" rx="1"/><path d="M3 11V3h8"/></svg><span>Copy link</span></button>
+    <button class="sb-btn sb-btn--secondary" type="button" data-state="copied"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg><span>Copied</span></button>
+    <button class="sb-btn sb-btn--primary" type="button" data-state="copied"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg><span>Link copied</span></button>
+    <button class="sb-btn sb-btn--primary" type="button" disabled>Creating link…</button>
+  </div>
+</div>
+<script>{const b=document.getElementById('cp');let t;b.addEventListener('click',()=>{b.dataset.state='copied';b.lastElementChild.textContent='Copied';clearTimeout(t);t=setTimeout(()=>{delete b.dataset.state;b.lastElementChild.textContent='Copy link'},2000)})}</script>
+</section><section class="g-card" id="Nav"><header class="g-head"><h2>Nav</h2><p>Sticky header with logo, links and the New paste action</p></header><div class="sb-root" style="padding:0">
+  <header class="sb-nav"><a class="sb-logo" href="#"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M2 3h12.5l-5 8H2z"/><path d="M12.5 11H20v8H7.5z"/></svg>Snipbin</a>
+    <ul class="sb-nav__links"><li>How it works</li><li>What it catches</li><li>CLI</li><li>GitHub</li></ul>
+    <div class="sb-nav__end"><span class="sb-nav__hide-m">Run your own</span><a class="sb-btn sb-btn--primary sb-btn--sm" href="#">New paste</a></div>
+  </header>
+</div>
+</section><section class="g-card" id="Pill"><header class="g-head"><h2>Pill</h2><p>Found, clean and Demo markers</p></header><div class="sb-root" style="display:grid;gap:16px">
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <span class="sb-pill sb-pill--found">3 secrets found</span>
+    <span class="sb-pill sb-pill--found">×1</span>
+    <span class="sb-pill sb-pill--clean"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg> 0 secrets found</span>
+    <span class="sb-pill sb-pill--clean"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg> Link copied</span>
+    <span class="sb-badge">Demo</span>
+    <span style="display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-3)"><span class="sb-dot"></span>Server re-check rules v1.0.0</span>
+  </div>
+  <div class="sb-paper" style="padding:16px;border-radius:8px"><span class="sb-pill sb-pill--clean-paper">✓ 0 secrets</span></div>
+</div>
+</section><section class="g-card" id="Chip"><header class="g-head"><h2>Chip</h2><p>Removed marker and found-secret highlight inside logs</p></header><div class="sb-root" style="display:grid;gap:14px;font:400 12.5px/1.9 var(--font-mono)">
+  <div>AWS_ACCESS_KEY_ID=<span class="sb-secret">AKIA4QF7…2MXE</span> <span class="sb-a90">← found, in the composer before upload</span></div>
+  <div>AWS_ACCESS_KEY_ID=<span class="sb-chip">AWS access key removed</span> <span class="sb-a90">← what the paste shows</span></div>
+  <div>postgres://app:<span class="sb-chip">password removed</span>@db:5432/shop</div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><span class="sb-chip sb-chip--lg">GitHub token removed</span><span class="sb-chip sb-chip--lg">Stripe key removed</span><span class="sb-chip sb-chip--lg">secret from your environment removed</span></div>
+</div>
+</section><section class="g-card" id="LogPanel"><header class="g-head"><h2>LogPanel</h2><p>The terminal panel used for every log, with classic ANSI colours</p></header><div class="sb-root" style="display:grid;gap:16px">
+  <div class="sb-log">
+    <div class="sb-log__bar"><span>snipbin.dev/p/k3Vq9TzR2a</span><span class="sb-pill sb-pill--clean">✓ Link copied</span></div>
+    <pre class="sb-log__body sb-log__body--lines"><span><span class="sb-a31">FAIL</span> src/payments/payments.service.spec.ts <span class="sb-a90">(4.21 s)</span></span>
+<span><span class="sb-a90">  ● PaymentsService › refunds › issues a partial refund</span></span>
+<span>    expected <span class="sb-a32">200</span>, received <span class="sb-a31">502</span></span>
+<span>    AWS_ACCESS_KEY_ID=<span class="sb-chip">AWS access key removed</span></span>
+<span>    git remote: https://<span class="sb-chip">GitHub token removed</span>@github.com/acme/shop</span>
+<span>    DATABASE_URL=postgres://app:<span class="sb-chip">password removed</span>@db:5432/shop</span>
+<span><span class="sb-a31">Tests:</span> 3 failed, 41 passed, 44 total</span></pre>
+    <div class="sb-log__foot"><span>What our server received</span><span class="sb-pill sb-pill--clean">✓ 0 secrets found</span></div>
+  </div>
+  <div class="sb-log"><pre class="sb-log__body"><span class="sb-a30">30</span> <span class="sb-a31">31</span> <span class="sb-a32">32</span> <span class="sb-a33">33</span> <span class="sb-a34">34</span> <span class="sb-a35">35</span> <span class="sb-a36">36</span> <span class="sb-a37">37</span>   <span class="sb-a90">90</span> <span class="sb-a91">91</span> <span class="sb-a92">92</span> <span class="sb-a93">93</span> <span class="sb-a94">94</span> <span class="sb-a95">95</span> <span class="sb-a96">96</span> <span class="sb-a97">97</span></pre></div>
+</div>
+</section><section class="g-card" id="RemovalPreview"><header class="g-head"><h2>RemovalPreview</h2><p>What will be removed before anything leaves the browser</p></header><div class="sb-root" style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+  <div class="sb-found" aria-live="polite"><p class="sb-found__title">3 secrets will be removed before anything leaves your browser</p>
+    <button class="sb-found__row" type="button"><span>AWS access key</span><span class="sb-pill sb-pill--found">×1</span></button>
+    <button class="sb-found__row" type="button"><span>GitHub token</span><span class="sb-pill sb-pill--found">×1</span></button>
+    <button class="sb-found__row" type="button"><span>Database password</span><span class="sb-pill sb-pill--found">×1</span></button></div>
+  <div class="sb-found"><p class="sb-found__title">Checking for secrets…</p><p class="sb-found__none sb-small">No secrets found. Check anything private before sharing.</p></div>
+</div>
+</section><section class="g-card" id="Receipt"><header class="g-head"><h2>Receipt</h2><p>What our server received</p></header><div class="sb-root"><div class="sb-receipt" style="max-width:620px">
+  <div class="sb-receipt__head"><span>What our server received</span><span class="sb-pill sb-pill--clean">✓ 0 secrets found</span></div>
+  <dl><dt>Removed in</dt><dd>your browser</dd><dt>Received</dt><dd>84,212 bytes, 1,204 lines</dd><dt>SHA-256</dt><dd>3f9a0c51d2b7e48a90c6f1d3b2a7e45c9d08f6a1b3c5e7d9f2a4b6c8e0d7c21e</dd><dt>Server re-check</dt><dd>0 secrets found with rules v1.0.0</dd><dt>You removed</dt><dd>AWS access key ×1, GitHub token ×1, password ×1</dd></dl>
+  <div class="sb-receipt__foot">Snipbin re-checks every upload with the same rules and refuses to save anything that still looks like a secret.</div>
+</div></div>
+</section><section class="g-card" id="Composer"><header class="g-head"><h2>Composer</h2><p>The New paste window: editor, removal preview, expiry and Create link</p></header><div class="sb-root"><div class="sb-win">
+<div class="sb-win__top"><span>New paste</span><input class="sb-input" aria-label="Title" placeholder="e.g. jest: 3 failing tests" value="jest: 3 failing tests in payments.service.spec.ts"></div>
+<div class="sb-win__body"><div class="sb-win__editor"><pre class="sb-log__body sb-log__body--lines"><span><span class="sb-a31">FAIL</span> src/payments/payments.service.spec.ts</span>
+<span>  expected <span class="sb-a32">200</span>, received <span class="sb-a31">502</span></span>
+<span>  AWS_ACCESS_KEY_ID=<span class="sb-secret">AKIA4QF7…2MXE</span></span>
+<span>  remote: https://<span class="sb-secret">ghp_8fK2x…qL0</span>@github.com</span>
+<span>  DATABASE_URL=…app:<span class="sb-secret">s3cr3t-pr0d…</span>@db</span></pre></div>
+<div class="sb-win__side"><div class="sb-found"><p class="sb-found__title">3 secrets will be removed before anything leaves your browser</p><div class="sb-found__row"><span>AWS access key</span><span class="sb-pill sb-pill--found">×1</span></div><div class="sb-found__row"><span>GitHub token</span><span class="sb-pill sb-pill--found">×1</span></div><div class="sb-found__row"><span>Database password</span><span class="sb-pill sb-pill--found">×1</span></div></div></div></div>
+<div class="sb-win__foot"><label>Link expires in <select class="sb-select"><option>1 hour</option><option selected>1 day</option><option>7 days</option></select></label><button class="sb-btn sb-btn--primary sb-btn--sm" type="button">Create link</button></div>
+</div>
+<div class="sb-alert" role="alert" style="margin-top:16px">This log is 2.4 MB. Snipbin accepts up to 1 MB. Tip: share the end of the log, that’s where errors are.</div>
+</div>
+</section><section class="g-card" id="Steps"><header class="g-head"><h2>Steps</h2><p>Paste, check, share. — the three-step section</p></header><div class="sb-root"><div class="sb-steps">
+  <div class="sb-step"><div class="sb-step__art sb-log"><pre class="sb-log__body"><span class="sb-a90">~/shop $ npm test 2&gt;&amp;1 | npx snipbin</span>
+Reading 1,204 lines…</pre></div><span class="sb-step__num">1</span><h3 class="sb-step__title">Paste or pipe your log</h3><p class="sb-step__body">Drop a file, paste from your terminal, or pipe any command into <code>npx snipbin</code>.</p></div>
+  <div class="sb-step"><div class="sb-step__art sb-found"><div class="sb-found__row"><span>AWS access key</span><span class="sb-pill sb-pill--found">×1</span></div><div class="sb-found__row"><span>GitHub token</span><span class="sb-pill sb-pill--found">×1</span></div><div class="sb-found__row"><span>Database password</span><span class="sb-pill sb-pill--found">×1</span></div></div><span class="sb-step__num">2</span><h3 class="sb-step__title">Secrets are removed on your machine</h3><p class="sb-step__body">Keys, tokens and passwords are found and cut out before a single byte leaves your browser or terminal.</p></div>
+  <div class="sb-step"><div class="sb-step__art sb-log"><pre class="sb-log__body"><span class="sb-a90">Removed 3 secrets: AWS access key ×1, GitHub token ×1, database password ×1</span>
+<span style="color:var(--blue-text)">https://snipbin.dev/p/k3Vq9TzR2a</span></pre></div><span class="sb-step__num">3</span><h3 class="sb-step__title">Share the link</h3><p class="sb-step__body">Colours, line numbers and stack traces stay intact. The link expires when you say.</p></div>
+</div></div>
+</section><section class="g-card" id="DemoStrip"><header class="g-head"><h2>DemoStrip</h2><p>Recent demo pastes under the hero</p></header><div class="sb-root"><section class="sb-demos" aria-labelledby="dh"><div class="sb-demos__lab"><b id="dh" style="font-weight:500">Recent demo pastes</b><span>Open one to see a cleaned log</span></div>
+<ul>
+<li><a href="#"><b>jest: 3 failing tests in payments.service.spec.ts</b><div class="sb-demos__meta"><span class="sb-badge">Demo</span><span>2 secrets removed</span></div></a></li>
+<li><a href="#"><b>docker build failed at step 7/12</b><div class="sb-demos__meta"><span class="sb-badge">Demo</span><span>1 secret removed</span></div></a></li>
+<li><a href="#"><b>GitHub Actions: deploy job exited 1</b><div class="sb-demos__meta"><span class="sb-badge">Demo</span><span>1 secret removed</span></div></a></li>
+<li><a href="#"><b>next build: Type error in app/page.tsx</b><div class="sb-demos__meta"><span class="sb-badge">Demo</span><span>No secrets found</span></div></a></li>
+</ul></section></div>
+</section><section class="g-card" id="BeforeAfter"><header class="g-head"><h2>BeforeAfter</h2><p>What leaves your machine — the paper section</p></header><div class="sb-root" style="padding:0"><section class="sb-paper">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:end;margin-bottom:32px"><h2 class="sb-h sb-h--48">What leaves your machine</h2><p class="sb-lead">Snipbin removes secrets where the log is, then uploads only what’s left.</p></div>
+<div class="sb-ba">
+<div><div class="sb-ba__lab"><span>What you pasted</span><span class="sb-pill sb-pill--found">3 secrets</span></div><div class="sb-log"><pre class="sb-log__body"><span class="sb-a90">#7</span> using token <span class="sb-secret">npm_Xp93q…</span> from .npmrc
+<span class="sb-a90">#7</span> STRIPE_SECRET_KEY=<span class="sb-secret">sk_live_51H…</span>
+<span class="sb-a31">ERROR:</span> failed to solve: process "npm ci"</pre></div></div>
+<div><div class="sb-ba__lab"><span>What our server received</span><span class="sb-pill sb-pill--clean-paper">✓ 0 secrets</span></div><div class="sb-log"><pre class="sb-log__body"><span class="sb-a90">#7</span> using token <span class="sb-chip">npm token removed</span> from .npmrc
+<span class="sb-a90">#7</span> STRIPE_SECRET_KEY=<span class="sb-chip">Stripe key removed</span>
+<span class="sb-a31">ERROR:</span> failed to solve: process "npm ci"</pre></div></div>
+</div></section></div>
+</section><section class="g-card" id="CatchTable"><header class="g-head"><h2>CatchTable</h2><p>What Snipbin catches</p></header><div class="sb-root"><table class="sb-catch">
+<thead><tr><th>Secret</th><th>What it looks for</th><th>Shown in the log as</th></tr></thead>
+<tbody>
+<tr><td>AWS access and secret keys</td><td>Keys starting AKIA or ASIA, and 40-character secrets next to an AWS name</td><td><span class="sb-chip">AWS access key removed</span></td></tr>
+<tr><td>GitHub and GitLab tokens</td><td>ghp_, github_pat_ and glpat- tokens, including inside git remote URLs</td><td><span class="sb-chip">GitHub token removed</span></td></tr>
+<tr><td>Passwords in URLs</td><td>The password part of scheme://user:password@host, keeping the rest readable</td><td><span class="sb-chip">password removed</span></td></tr>
+<tr><td>Secrets from your environment</td><td>From the terminal: exact values of variables named like TOKEN, SECRET or PASSWORD</td><td><span class="sb-chip">secret from your environment removed</span></td></tr>
+</tbody></table></div>
+</section><section class="g-card" id="FeatureRows"><header class="g-head"><h2>FeatureRows</h2><p>Built for real logs — ruled feature rows</p></header><div class="sb-root"><div class="sb-feats">
+<div class="sb-feat"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h8"/></svg><h3>Keeps the end</h3><p>Over 1 MB? Snipbin keeps the last megabyte, where the errors are.</p></div>
+<div class="sb-feat"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="14" height="14" rx="1"/><path d="M7 10h6"/></svg><h3>No account</h3><p>Paste, share, done. Nobody signs up to read your log.</p></div>
+<div class="sb-feat"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/></svg><h3>Links expire</h3><p>One hour, one day or seven days. Expired logs are deleted.</p></div>
+<div class="sb-feat"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 9h12v8H4zM7 9V6a3 3 0 016 0v3"/></svg><h3>Unguessable links</h3><p>Every link is random, and nothing is ever listed publicly.</p></div>
+</div></div>
+</section><section class="g-card" id="Glow"><header class="g-head"><h2>Glow</h2><p>The blue-on-black glow surface: hero stage, leak band and close</p></header><div class="sb-root" style="display:grid;gap:20px">
+<div class="sb-glow" style="padding:28px;display:grid;grid-template-columns:1fr auto 1fr;gap:20px;align-items:center">
+  <div class="sb-log"><div class="sb-log__bar"><span>Checked in your browser</span><span class="sb-pill sb-pill--found">3 secrets found</span></div><pre class="sb-log__body">AWS_ACCESS_KEY_ID=<span class="sb-secret">AKIA4QF7…2MXE</span>
+remote: https://<span class="sb-secret">ghp_8fK2x…qL0</span>@github.com</pre></div>
+  <div style="text-align:center;font-size:13px;color:var(--ink-2);max-width:130px"><span style="display:inline-block;border:1px solid var(--blue-text);background:color-mix(in srgb,var(--blue) 35%,transparent);border-radius:var(--radius-control);padding:6px 10px;color:var(--ink);font-weight:500">Removed on your machine</span></div>
+  <div class="sb-log"><div class="sb-log__bar"><span>snipbin.dev/p/k3Vq9TzR2a</span><span class="sb-pill sb-pill--clean">✓ 0 secrets found</span></div><pre class="sb-log__body">AWS_ACCESS_KEY_ID=<span class="sb-chip">AWS access key removed</span>
+remote: https://<span class="sb-chip">GitHub token removed</span>@…</pre></div>
+</div>
+<div class="sb-glow sb-glow--bleed" style="padding:40px 28px;display:flex;justify-content:space-between;align-items:center;gap:24px"><div><h2 class="sb-h sb-h--48">Share your next log safely</h2><p class="sb-lead" style="margin:12px 0 20px">No sign-up. Paste it here, or pipe it from your terminal.</p><a class="sb-btn sb-btn--primary" href="#">Try it with a sample log</a></div><div style="display:grid;gap:10px;justify-items:end"><span class="sb-chip sb-chip--lg">AWS access key removed</span><span class="sb-chip sb-chip--lg">JWT removed</span></div></div>
+</div>
+</section><section class="g-card" id="Footer"><header class="g-head"><h2>Footer</h2><p>Column footer with status row</p></header><div class="sb-root"><footer class="sb-foot" style="padding-top:32px">
+<div class="sb-foot__cols"><div><a class="sb-logo" href="#"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M2 3h12.5l-5 8H2z"/><path d="M12.5 11H20v8H7.5z"/></svg>Snipbin</a><p class="sb-small" style="margin-top:16px;max-width:260px">Share terminal logs without leaking secrets.</p></div>
+<div><h4>Product</h4><ul><li>New paste</li><li>How it works</li><li>What it catches</li></ul></div>
+<div><h4>Terminal</h4><ul><li>npx snipbin</li><li>--dry-run</li><li>Run your own</li></ul></div>
+<div><h4>Project</h4><ul><li>GitHub</li><li>Redaction benchmark</li><li>Code Olympics 2026</li></ul></div>
+<div><h4>Built by</h4><ul><li>cage4d</li></ul></div></div>
+<div class="sb-foot__base"><span style="display:inline-flex;align-items:center;gap:8px"><span class="sb-dot"></span>Server re-check rules v1.0.0</span><span>Secrets are removed on your machine. Logs expire.</span></div>
+</footer></div>
+</section>
+</body></html>

@@ -1,0 +1,9 @@
+<!-- @dsCard group="Sections" height=360 width=1280 subtitle="What Snipbin catches" -->
+<div class="sb-root"><table class="sb-catch">
+<thead><tr><th>Secret</th><th>What it looks for</th><th>Shown in the log as</th></tr></thead>
+<tbody>
+<tr><td>AWS access and secret keys</td><td>Keys starting AKIA or ASIA, and 40-character secrets next to an AWS name</td><td><span class="sb-chip">AWS access key removed</span></td></tr>
+<tr><td>GitHub and GitLab tokens</td><td>ghp_, github_pat_ and glpat- tokens, including inside git remote URLs</td><td><span class="sb-chip">GitHub token removed</span></td></tr>
+<tr><td>Passwords in URLs</td><td>The password part of scheme://user:password@host, keeping the rest readable</td><td><span class="sb-chip">password removed</span></td></tr>
+<tr><td>Secrets from your environment</td><td>From the terminal: exact values of variables named like TOKEN, SECRET or PASSWORD</td><td><span class="sb-chip">secret from your environment removed</span></td></tr>
+</tbody></table></div>

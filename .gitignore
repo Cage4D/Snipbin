@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.next/
+.data/
+.vercel/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+apps/api/src/generated/
+test-results/
+playwright-report/
+.claude/
+*:Zone.Identifier

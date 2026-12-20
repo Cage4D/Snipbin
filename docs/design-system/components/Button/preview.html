@@ -1,0 +1,16 @@
+<!-- @dsCard group="Actions" height=150 subtitle="Primary, secondary, text and the inline confirmation" -->
+<div class="sb-root" style="display:grid;gap:20px">
+  <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+    <a class="sb-btn sb-btn--primary" href="#">Try it with a sample log <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></a>
+    <a class="sb-btn sb-btn--secondary" href="#">Paste a log</a>
+    <button class="sb-btn sb-btn--text" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="5" y="5" width="8" height="8" rx="1"/><path d="M3 11V3h8"/></svg><code>npm test 2&gt;&amp;1 | npx snipbin</code></button>
+    <a class="sb-btn sb-btn--primary sb-btn--sm" href="#">New paste</a>
+  </div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+    <button class="sb-btn sb-btn--secondary" type="button" id="cp"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="5" y="5" width="8" height="8" rx="1"/><path d="M3 11V3h8"/></svg><span>Copy link</span></button>
+    <button class="sb-btn sb-btn--secondary" type="button" data-state="copied"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg><span>Copied</span></button>
+    <button class="sb-btn sb-btn--primary" type="button" data-state="copied"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg><span>Link copied</span></button>
+    <button class="sb-btn sb-btn--primary" type="button" disabled>Creating link…</button>
+  </div>
+</div>
+<script>{const b=document.getElementById('cp');let t;b.addEventListener('click',()=>{b.dataset.state='copied';b.lastElementChild.textContent='Copied';clearTimeout(t);t=setTimeout(()=>{delete b.dataset.state;b.lastElementChild.textContent='Copy link'},2000)})}</script>

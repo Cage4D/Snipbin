@@ -1,0 +1,11 @@
+<!-- @dsCard group="Sections" height=380 width=1280 subtitle="What leaves your machine — the paper section" -->
+<div class="sb-root" style="padding:0"><section class="sb-paper">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:end;margin-bottom:32px"><h2 class="sb-h sb-h--48">What leaves your machine</h2><p class="sb-lead">Snipbin removes secrets where the log is, then uploads only what’s left.</p></div>
+<div class="sb-ba">
+<div><div class="sb-ba__lab"><span>What you pasted</span><span class="sb-pill sb-pill--found">3 secrets</span></div><div class="sb-log"><pre class="sb-log__body"><span class="sb-a90">#7</span> using token <span class="sb-secret">npm_Xp93q…</span> from .npmrc
+<span class="sb-a90">#7</span> STRIPE_SECRET_KEY=<span class="sb-secret">sk_live_51H…</span>
+<span class="sb-a31">ERROR:</span> failed to solve: process "npm ci"</pre></div></div>
+<div><div class="sb-ba__lab"><span>What our server received</span><span class="sb-pill sb-pill--clean-paper">✓ 0 secrets</span></div><div class="sb-log"><pre class="sb-log__body"><span class="sb-a90">#7</span> using token <span class="sb-chip">npm token removed</span> from .npmrc
+<span class="sb-a90">#7</span> STRIPE_SECRET_KEY=<span class="sb-chip">Stripe key removed</span>
+<span class="sb-a31">ERROR:</span> failed to solve: process "npm ci"</pre></div></div>
+</div></section></div>
