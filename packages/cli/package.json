@@ -1,0 +1,42 @@
+{
+  "name": "snipbin",
+  "version": "0.1.0",
+  "description": "Share terminal logs without leaking secrets. Secrets are removed on your machine before anything is uploaded.",
+  "license": "MIT",
+  "author": "Cage4D",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Cage4D/Snipbin.git",
+    "directory": "packages/cli"
+  },
+  "keywords": [
+    "log",
+    "paste",
+    "pastebin",
+    "terminal",
+    "secrets",
+    "redact",
+    "ci"
+  ],
+  "type": "module",
+  "bin": {
+    "snipbin": "dist/main.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsup",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "pnpm -w build:packages && pnpm build"
+  },
+  "devDependencies": {
+    "@snipbin/redact": "workspace:*",
+    "@snipbin/shared": "workspace:*",
+    "tsup": "^9.0.0"
+  }
+}
