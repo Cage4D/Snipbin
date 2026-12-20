@@ -32,6 +32,21 @@ export function looksRandom(token: string): boolean {
   return /\d/.test(token) && /[A-Z]/.test(token) && /[a-z]/.test(token);
 }
 
+/** Tells a credential from the words that follow "Bearer" in a sentence. */
+export function looksOpaque(value: string): boolean {
+  const isWordLike = /^[a-z]*$/i.test(value) && !/[a-z][A-Z]/.test(value) && value.length < 24;
+  return !isWordLike && !isPlaceholder(value) && shannonEntropy(value) >= MIN_ENTROPY;
+}
+
+/** The value of "Authorization: Basic" is base64 for user:password. */
+export function isBasicCredentials(value: string): boolean {
+  try {
+    return /^[^\u0000-\u001f]*:[^\u0000-\u001f]+$/.test(atob(value));
+  } catch {
+    return false;
+  }
+}
+
 /** Names that contain a secret word but hold something else, e.g. TOKEN_FILE or SECRET_NAME. */
 const HARMLESS_NAME_END = /(?:file|path|dir|name|_id|arn|length|count|type|ttl|limit)$/i;
 const CODE_REFERENCE = /^[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*)+[;,)]?$/;

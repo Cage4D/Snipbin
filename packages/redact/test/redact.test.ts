@@ -20,6 +20,12 @@ describe("catches", () => {
     ["google-api-key", `?key=${fake.google}&q=1`, fake.google],
     ["npm-token", `//registry.npmjs.org/:_authToken=${fake.npm}`, fake.npm],
     ["jwt", `Authorization: Bearer ${fake.jwt}`, fake.jwt],
+    ["auth-header", `> Authorization: Bearer ${fake.bearer}\r`, fake.bearer],
+    ["auth-header", `* [HTTP/2] [1] [authorization: Basic ${fake.basic}]`, fake.basic],
+    ["auth-header", `{"Proxy-Authorization":"Basic ${fake.basic}"}`, fake.basic],
+    ["auth-header", `headers: { Authorization: 'token ${fake.bearer}' }`, fake.bearer],
+    ["auth-header", `{\\"authorization\\": \\"Bearer ${fake.bearer}\\"}`, fake.bearer],
+    ["github-token", `Authorization: token ${fake.github}`, fake.github],
     ["private-key", `key:\n${fake.privateKey()}\ndone`, fake.privateKey()],
     ["private-key", `key: "${fake.privateKey("RSA ").replaceAll("\n", "\\n")}"`, fake.privateKey("RSA ").replaceAll("\n", "\\n")],
     ["database-password", `DATABASE_URL=${databaseUrl()}`, fake.password],
@@ -101,6 +107,16 @@ describe("leaves harmless text alone", () => {
     "postgres://app:${DB_PASSWORD}@db:5432/shop",
     "postgres://app:***@db:5432/shop",
     "class sk-fading-circle-loading-indicator",
+    "Authorization: Basic authentication required",
+    "Authorization: Bearer authentication is not supported",
+    "Authorization: Bearer <token>",
+    "Authorization: Bearer $GITHUB_PAT",
+    "Authorization: Bearer ${ACCESS}",
+    "Authorization: Bearer YOUR_ACCESS_TOKEN",
+    "Authorization: Bearer undefined",
+    "Authorization: Basic ****",
+    "Authorization: Digest username=ada, realm=acme",
+    "the Authorization header: bearer format is wrong",
     "eyJust a word.then.another",
   ])("%s", (text) => {
     expect(ids(text)).toEqual([]);
@@ -192,7 +208,7 @@ it("leaves nothing behind for a second scan (2,000 random mixtures)", () => {
 
 describe("speed on a 1 MB line of near-matches", () => {
   const nearMatches = [
-    "a", "a ", "eyJ", " eyJaaaaaaaaaaaa.", "ghp_", "AKIA", "token", "password=", "secret: \"", "secret: \"\\", "secret: \"\\\\", "token=\\", "a://", "x://u:", "postgres://a:b",
+    "a", "a ", "eyJ", " eyJaaaaaaaaaaaa.", "ghp_", "AKIA", "token", "password=", "secret: \"", "secret: \"\\", "secret: \"\\\\", "token=\\", "authorization: bearer ", "authorization: basic a1", "a://", "x://u:", "postgres://a:b",
     ["-----BEG", "IN PRIVATE KEY-----"].join(""), ["-----BEG", "IN PRIVATE KEY-----\n"].join("") + "A".repeat(64) + "\n", "sk-", "hooks.slack.com/services/", "glpat-", "\u001b[", "\u001b[31ma", "aws_secret", "[REDACTED:",
     // Text where each removal exposes the next match.
     fake.openai, `x${fake.jwt}`, `a://b:${fake.password}@`, `postgres://a:b@`, `TOKEN=${fake.password}`, `TOKEN=${fake.password};`, "a:b@c://",

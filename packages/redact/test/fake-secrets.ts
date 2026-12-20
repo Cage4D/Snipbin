@@ -22,6 +22,8 @@ export const fake = {
   google: join("AI", "za", random(35)),
   npm: join("np", "m_", random(36)),
   jwt: join(base64url({ alg: "HS256", typ: "JWT" }), ".", base64url({ sub: "42" }), ".", random(43)),
+  bearer: join("hF", "JC4f", random(36)),
+  basic: Buffer.from(join("ci:", "Zx81", "-kkw")).toString("base64"),
   password: join("s3cr3t", "-pr0d-", "Kx81"),
   privateKey: (kind = "OPENSSH ") =>
     [join("-----BEGIN ", kind, "PRIVATE KEY-----"), random(64), random(64), random(40), join("-----END ", kind, "PRIVATE KEY-----")].join("\n"),

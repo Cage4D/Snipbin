@@ -1,4 +1,4 @@
-import { isJwt, isPlaceholder, isSecretAssignment, looksRandom } from "./checks.js";
+import { isBasicCredentials, isJwt, isPlaceholder, isSecretAssignment, looksOpaque, looksRandom } from "./checks.js";
 import { pattern, privateKeyBlocks, type Matcher } from "./matchers.js";
 
 /** Bump whenever a rule changes. The API stores the version used to re-check each paste. */
@@ -117,6 +117,18 @@ export const MATCHING_RULES: readonly Rule[] = [
     label: "JSON Web Token",
     description: "Three-part signed tokens whose first part decodes to a JSON header",
     match: pattern(/(?<![\w-])eyJ[\w-]{10,600}\.[\w-]{2,6000}\.[\w-]*/, (match) => isJwt(match[0])),
+  },
+  {
+    id: "auth-header",
+    label: "Authorization header",
+    description: "The credential in an Authorization header: Bearer, Basic or Token",
+    match: pattern(
+      /authorization[\\"']{0,3}[ \t]{0,3}(?:=>|[:=])[ \t]{0,3}[\\"']{0,3}(?:bearer|basic|token|apikey)[ \t]{1,3}(?<value>[\w.~+/=-]{4,})/i,
+      (match) => {
+        const value = match.groups?.value ?? "";
+        return isBasicCredentials(value) || (value.length >= 12 && looksOpaque(value));
+      },
+    ),
   },
   {
     id: "database-password",
