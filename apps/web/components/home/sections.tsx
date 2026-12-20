@@ -95,18 +95,18 @@ const catches: CatchRow[] = [
     shownAs: <Chip ruleId="github-token" />,
   },
   {
-    secret: "Stripe, OpenAI, Anthropic and npm keys",
-    looksFor: "Each provider’s published key prefix and length",
+    secret: "Stripe, OpenAI, npm and other service keys",
+    looksFor: "Each provider’s published key shape, also for Anthropic, Google, Slack, Discord, Telegram, PyPI, Docker and Azure",
     shownAs: <Chip ruleId="stripe-key" label="Stripe key" />,
   },
   {
-    secret: "Passwords in URLs",
-    looksFor: "The password part of scheme://user:password@host, keeping the rest readable",
+    secret: "Passwords in URLs and curl commands",
+    looksFor: "The password part of scheme://user:password@host and curl -u, keeping the rest readable",
     shownAs: <Chip ruleId="url-password" label="password" />,
   },
   {
-    secret: "JWTs and private keys",
-    looksFor: "Signed tokens with a JSON header, and whole PEM key blocks",
+    secret: "Auth headers, cookies and private keys",
+    looksFor: "Authorization headers, session cookies, JWTs, and whole PEM key blocks",
     shownAs: <Chip ruleId="private-key" label="private key" />,
   },
   {

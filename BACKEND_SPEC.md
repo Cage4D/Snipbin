@@ -183,11 +183,19 @@ Rules (each has an id, a label for people, a pattern, and optional checks):
 | `anthropic-key` | Anthropic API key | `sk-ant-` prefix | — |
 | `google-api-key` | Google API key | `AIza` + 35 chars | — |
 | `npm-token` | npm token | `npm_` + 36 chars | — |
+| `pypi-token` | PyPI token | `pypi-` + long base64url | mixed case and a digit |
+| `docker-token` | Docker Hub token | `dckr_pat_`, `dckr_oat_` prefixes | length |
+| `discord-webhook` | Discord webhook URL | `discord.com/api/webhooks/<id>/<token>` | length |
+| `telegram-token` | Telegram bot token | 8–10 digits, `:`, 35 characters | mixed case |
+| `azure-key` | Azure storage key | `AccountKey=` + base64 in a connection string | length |
 | `jwt` | JSON Web Token | three base64url parts, first decodes to JSON with `alg` | decode header |
 | `private-key` | Private key | `-----BEGIN ... PRIVATE KEY-----` block, multi-line | — |
+| `auth-header` | Authorization header | the credential after `Authorization: Bearer`, `Basic` or `Token` | entropy, not a word; Basic must decode to `user:password` |
+| `session-cookie` | Session cookie | values of cookies named like `session_id` or `connect.sid`, only in `Cookie` and `Set-Cookie` headers | ≥ 16 chars, entropy |
+| `curl-password` | Password in a curl command | `curl -u user:password` → only the password part | not `$VAR` |
 | `database-password` | Database password | the same, for database schemes (`postgres`, `mysql`, `mongodb`, `redis`, …) | not `${VAR}` |
 | `url-password` | Password in a URL | `scheme://user:password@host` → only the password part | not `${VAR}` |
-| `assignment-secret` | Secret value | `NAME=value` / `"name": "value"` where NAME contains `PASSWORD`, `SECRET`, `TOKEN`, `API_KEY`, `PRIVATE_KEY`, `CREDENTIAL` | value ≥ 8 chars, Shannon entropy ≥ 3.0, not a placeholder (`changeme`, `xxx…`, `<…>`, `${…}`, `***`, `null`, `true/false`) |
+| `assignment-secret` | Secret value | `NAME=value` / `"name": "value"` where NAME contains `PASSWORD`, `SECRET`, `TOKEN`, `API_KEY`, `PRIVATE_KEY`, `CREDENTIAL` | value ≥ 8 chars (escaped quotes and backslashes count as part of it), Shannon entropy ≥ 3.0, not a placeholder (`changeme`, `xxx…`, `<…>`, `${…}`, `***`, `null`, `true/false`) |
 | `known-value` | Secret from your environment | exact match of a `knownValues` entry | values < 8 chars ignored |
 
 Must **not** redact (negative corpus, tested): git SHAs, UUIDs, `sha512-…` npm integrity strings, `sha256:…` image digests, base64 in data URIs inside HTML snapshots, ordinary file paths and URLs without credentials, version strings, placeholders listed above.
