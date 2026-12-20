@@ -41,6 +41,7 @@
 .paste-terminal .sb-small { margin: var(--space-8) 0 var(--space-16); }
 .paste-terminal__command { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); padding: var(--space-8) var(--space-8) var(--space-8) var(--space-12); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--panel); }
 .paste-terminal__command code { font-size: 13px; overflow-x: auto; white-space: nowrap; }
+.paste-terminal__command .sb-btn { flex: none; }
 
 .paste-skeleton { height: 12px; margin: 10px 16px; border-radius: var(--radius-chip); background: var(--raised); }
 .paste-skeleton--title { width: 45%; height: 32px; margin: 0; }
