@@ -1,6 +1,6 @@
 "use client";
 
-import { useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type Ref } from "react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type Ref } from "react";
 import type { Finding } from "@snipbin/redact";
 import { parseLines, type Segment } from "@/lib/ansi";
 import type { EditorText } from "@/lib/editor-model";
@@ -22,6 +22,12 @@ interface LogEditorProps {
   onSelectionChange: (hasSelection: boolean) => void;
 }
 
+/**
+ * Chromium needs over 15 seconds to put 30,000 lines in a text box, and the time grows faster than
+ * the log does. Longer logs are shown without one: they can be read and cleaned, but not typed in.
+ */
+export const MAX_EDITABLE_LINES = 4000;
+
 const EXTRA_LINES = 20;
 const MARKER = /\[REDACTED:[a-z-]+\]/g;
 
@@ -32,11 +38,13 @@ const MARKER = /\[REDACTED:[a-z-]+\]/g;
 export function LogEditor({ ref, value, highlights, readOnly, onType, onInsert, onFileDrop, onSelectionChange }: LogEditorProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const painted = useRef<HTMLPreElement>(null);
   const caret = useRef<number | null>(null);
   const [view, setView] = useState({ top: 0, height: 800, lineHeight: 22 });
   const [isDragging, setIsDragging] = useState(false);
 
   const lines = useMemo(() => parseLines(value.source, { markers: false }), [value.source]);
+  const isEditable = lines.length <= MAX_EDITABLE_LINES;
   const columns = useMemo(() => widestLine(value.plain), [value.plain]);
 
   useLayoutEffect(() => {
@@ -45,7 +53,7 @@ export function LogEditor({ ref, value, highlights, readOnly, onType, onInsert, 
       setView({
         top: element.scrollTop,
         height: element.clientHeight,
-        lineHeight: parseFloat(getComputedStyle(input.current!).lineHeight),
+        lineHeight: parseFloat(getComputedStyle(painted.current!).lineHeight),
       });
     measure();
     const observer = new ResizeObserver(measure);
@@ -69,14 +77,25 @@ export function LogEditor({ ref, value, highlights, readOnly, onType, onInsert, 
       const line = value.source.slice(0, finding.start).split("\n").length - 1;
       scroller.current?.scrollTo({ top: Math.max(0, line * view.lineHeight - view.height / 3), left: 0 });
     },
-    selection: () => ({ start: input.current!.selectionStart, end: input.current!.selectionEnd }),
-  }), [value.source, view]);
+    selection() {
+      if (input.current) return { start: input.current.selectionStart, end: input.current.selectionEnd };
+      return paintedSelection(painted.current!, value.plain) ?? { start: 0, end: 0 };
+    },
+  }), [value, view]);
+
+  useEffect(() => {
+    if (isEditable) return;
+    const report = () => onSelectionChange(paintedSelection(painted.current!, value.plain) !== null);
+    document.addEventListener("selectionchange", report);
+    return () => document.removeEventListener("selectionchange", report);
+  }, [isEditable, onSelectionChange, value.plain]);
 
   const first = Math.max(0, Math.floor(view.top / view.lineHeight) - EXTRA_LINES);
   const last = Math.min(lines.length, Math.ceil((view.top + view.height) / view.lineHeight) + EXTRA_LINES);
 
   function insert(raw: string) {
-    const { selectionStart, selectionEnd } = input.current!;
+    if (!input.current) return;
+    const { selectionStart, selectionEnd } = input.current;
     onInsert(raw, selectionStart, selectionEnd);
   }
 
@@ -100,17 +119,28 @@ export function LogEditor({ ref, value, highlights, readOnly, onType, onInsert, 
       onDragLeave={() => setIsDragging(false)}
       onDrop={drop}
     >
-      <div className="editor__scroll" ref={scroller} data-lenis-prevent>
+      <div
+        className="editor__scroll"
+        ref={scroller}
+        data-lenis-prevent
+        {...(!isEditable && { role: "region", "aria-label": "Log", tabIndex: 0 })}
+      >
         <div className="editor__page" style={{ "--lines": lines.length, "--columns": columns } as React.CSSProperties}>
-          <pre className="editor__paint" aria-hidden="true" style={{ transform: `translateY(${first * view.lineHeight}px)` }}>
+          <pre
+            className="editor__paint"
+            ref={painted}
+            data-selectable={!isEditable || undefined}
+            aria-hidden={isEditable}
+            style={{ transform: `translateY(${first * view.lineHeight}px)` }}
+          >
             {value.plain !== "" && lines.slice(first, last).map((line, i) => (
-              <span className="editor__line" key={first + i}>
+              <span className="editor__line" key={first + i} data-line={first + i}>
                 <span className="editor__number" data-number={first + i + 1} />
                 {paint(line, highlights)}
               </span>
             ))}
           </pre>
-          <textarea
+          {isEditable && <textarea
             ref={input}
             id="log"
             className="editor__input"
@@ -136,11 +166,33 @@ export function LogEditor({ ref, value, highlights, readOnly, onType, onInsert, 
               caret.current = input.current!.selectionStart;
               insert(raw);
             }}
-          />
+          />}
         </div>
       </div>
     </div>
   );
+}
+
+/** Where the mouse selection sits in the whole log, worked out from the painted lines it touches. */
+function paintedSelection(paint: HTMLElement, plain: string): { start: number; end: number } | null {
+  const selection = window.getSelection();
+  if (!selection || selection.isCollapsed || selection.rangeCount === 0) return null;
+  const range = selection.getRangeAt(0);
+  if (!paint.contains(range.commonAncestorContainer)) return null;
+
+  const positionOf = (node: Node, offset: number): number | null => {
+    const line = (node instanceof Element ? node : node.parentElement)?.closest<HTMLElement>("[data-line]");
+    if (!line) return null;
+    const before = document.createRange();
+    before.setStart(line, 0);
+    before.setEnd(node, offset);
+    let lineStart = 0;
+    for (let i = 0; i < Number(line.dataset.line); i++) lineStart = plain.indexOf("\n", lineStart) + 1;
+    return lineStart + before.toString().length;
+  };
+  const start = positionOf(range.startContainer, range.startOffset);
+  const end = positionOf(range.endContainer, range.endOffset);
+  return start !== null && end !== null && end > start ? { start, end } : null;
 }
 
 /** Splits one line's segments where highlights start and end. */

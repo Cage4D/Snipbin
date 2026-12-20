@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { marker, MANUAL_RULE, type Finding } from "@snipbin/redact";
 import {
   CreatePasteResult,
@@ -21,7 +21,7 @@ import { rememberDeleteToken } from "@/lib/delete-token";
 import { applyTyping, removeSelection, replaceRange, shiftFindings, toEditorText, type Edit, type EditorText } from "@/lib/editor-model";
 import { buildSampleLog, SAMPLE_TITLE } from "@/lib/sample-log";
 import { useLogCheck } from "@/lib/use-log-check";
-import { LogEditor, type LogEditorHandle } from "./log-editor";
+import { LogEditor, MAX_EDITABLE_LINES, type LogEditorHandle } from "./log-editor";
 
 const EXPIRY_LABELS: Record<ExpiresIn, string> = { "1h": "1 hour", "1d": "1 day", "7d": "7 days" };
 const BINARY_MESSAGE = "This looks like a binary file, not a log.";
@@ -51,6 +51,8 @@ export function Composer({ startWithSample }: { startWithSample: boolean }) {
   const cleanTitle = title.trim();
   const { result, failed, trim } = useLogCheck(log.source, cleanTitle);
   const isEmpty = log.source === "";
+  const lineCount = useMemo(() => countLines(log.plain), [log.plain]);
+  const byteSize = useMemo(() => new Blob([log.source]).size, [log.source]);
 
   useEffect(() => {
     if (startWithSample) loadSample();
@@ -63,6 +65,13 @@ export function Composer({ startWithSample }: { startWithSample: boolean }) {
   function loadSample() {
     setLog(toEditorText(buildSampleLog()));
     setTitle(SAMPLE_TITLE);
+    setRefused(null);
+    setSubmitError(null);
+  }
+
+  function clear() {
+    setLog(toEditorText(""));
+    setHighlights([]);
     setRefused(null);
     setSubmitError(null);
   }
@@ -108,7 +117,7 @@ export function Composer({ startWithSample }: { startWithSample: boolean }) {
     setHasSelection(false);
   }
 
-  const sizeProblem = result?.problem?.code === "TOO_LARGE" ? tooLargeMessage(new Blob([log.source]).size) : null;
+  const sizeProblem = result?.problem?.code === "TOO_LARGE" ? tooLargeMessage(byteSize) : null;
   const problem = refused?.message ?? sizeProblem ?? result?.problem?.message ?? null;
   const oversized = refused?.oversized ?? (sizeProblem ? new Blob([log.source]) : null);
   const canCreate = result !== null && problem === null && !isSubmitting;
@@ -169,7 +178,7 @@ export function Composer({ startWithSample }: { startWithSample: boolean }) {
           <div className="sb-log__bar">
             <label htmlFor="log">Log</label>
             <span id="log-size">
-              {pluralize(countLines(log.plain), "line")}, {formatBytes(new Blob([log.source]).size)} of 1 MB
+              {pluralize(lineCount, "line")}, {formatBytes(byteSize)} of 1 MB
             </span>
           </div>
           <div className="composer__canvas">
@@ -214,7 +223,20 @@ export function Composer({ startWithSample }: { startWithSample: boolean }) {
           {!isEmpty && (
             <div className="composer__manual">
               <p className="sb-small">Missed something? Select it in the log.</p>
-              <Button size="sm" disabled={!hasSelection || isSubmitting} onClick={removeSelected}>Remove this too</Button>
+              <Button
+                size="sm"
+                disabled={!hasSelection || isSubmitting}
+                onMouseDown={(event) => event.preventDefault()} // a press would drop the selection first
+                onClick={removeSelected}
+              >
+                Remove this too
+              </Button>
+              {lineCount >= MAX_EDITABLE_LINES && (
+                <>
+                  <p className="sb-small">This log is too long to type in. Selecting and removing still works.</p>
+                  <Button size="sm" disabled={isSubmitting} onClick={clear}>Start over</Button>
+                </>
+              )}
             </div>
           )}
         </aside>

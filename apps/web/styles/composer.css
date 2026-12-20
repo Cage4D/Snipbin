@@ -18,6 +18,7 @@
 .editor__page { position: relative; box-sizing: content-box; min-width: 100%; min-height: 100%; width: calc(var(--columns) * 1ch + var(--space-96)); height: calc(var(--lines) * var(--row) + var(--space-24)); font: 400 var(--editor-font)/var(--row) var(--font-mono); }
 .sb-root .editor__paint, .sb-root .editor__input { position: absolute; inset: 0; margin: 0; padding: var(--space-12) var(--space-16) var(--space-12) var(--space-56); border: 0; font: inherit; letter-spacing: 0; white-space: pre; tab-size: 8; }
 .editor__paint { color: var(--ansi-white); pointer-events: none; }
+.editor__paint[data-selectable] { pointer-events: auto; }
 .editor__line { display: block; height: var(--row); }
 .editor__number { position: absolute; left: 0; width: var(--space-40); text-align: right; color: var(--ansi-bright-black); }
 .editor__number::before { content: attr(data-number); }
