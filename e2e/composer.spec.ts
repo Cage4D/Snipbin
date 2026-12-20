@@ -56,7 +56,8 @@ test("offers to keep the last 1 MB of a huge log, and cleans it first", async ({
   await page.getByRole("button", { name: "Remove this too" }).click();
   await expect(page.getByText("2 secrets will be removed")).toBeVisible();
   await createButton(page).click();
-  await expect(page.getByText("Link created and copied.")).toBeVisible();
+  // Against the live site, 1 MB takes a while to upload on a home connection.
+  await expect(page.getByText("Link created and copied.")).toBeVisible({ timeout: 25_000 });
   await page.getByRole("button", { name: "Show all lines" }).click();
   await expect(page.getByText("Selected text removed").last()).toBeAttached();
 });
