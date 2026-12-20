@@ -66,7 +66,7 @@ model Paste {
   byteSize           Int                             // bytes of content as received (UTF-8)
   lineCount          Int
   sha256             String      @db.Char(64)        // hash of the exact bytes received
-  redactions         Json                            // client-reported: [{ ruleId, label, count }]
+  redactions         Json                            // counted by the server from the markers: [{ ruleId, label, count }]
   serverScanFindings Int         @default(0)         // always 0 for stored pastes (non-zero is rejected); kept so the receipt reads from the row
   serverScanRulesetVersion String @db.VarChar(16)    // version of @snipbin/redact used for the re-check
   deleteTokenHash    String      @db.Char(64)        // SHA-256 of the delete token; token itself is never stored
@@ -133,7 +133,7 @@ No accounts. This matches the real use (drop a link in Slack) and keeps the gold
 
 - **Read**: anyone with the link. The id is 10 base62 characters from `crypto.randomBytes` (~59 bits), so links can't be guessed or enumerated. No listing of user pastes.
 - **Delete**: whoever holds the delete token returned once at creation (32 random bytes, base64url). Only its SHA-256 is stored; compare with `timingSafeEqual`.
-- **Rate limit**: our own guard (`@nestjs/throttler` can't load Nest 12 on Vercel), 30 creates per IP per hour, 300 reads per IP per minute. Behind the proxy, trust `X-Forwarded-For` from the web container only (`app.set('trust proxy', 1)`).
+- **Rate limit**: our own guard (`@nestjs/throttler` can't load Nest 12 on Vercel), 30 creates per IP per hour, 300 reads per IP per minute. `X-Forwarded-For` is believed only on Vercel, which replaces it, or behind your own proxy with `TRUST_PROXY=1`. Anywhere else it is whatever the visitor typed, so everyone shares one limit. Every counted answer carries `X-RateLimit-Remaining`.
 
 ## 6. Business logic and edge cases
 
@@ -143,7 +143,7 @@ No accounts. This matches the real use (drop a link in Slack) and keeps the gold
 2. **Schema**: Zod `CreatePasteInput` → 400 `VALIDATION` with field errors in `details`.
 3. **Empty**: content that is empty or only whitespace/ANSI codes → 422 `EMPTY` ("This log is empty. Run your command again with `2>&1` so errors are included.").
 4. **Binary**: content containing NUL (`\u0000`) or more than 10% non-printable characters (excluding ANSI escapes, `\t`, `\n`, `\r`) → 422 `BINARY_CONTENT` ("This looks like a binary file, not a log.").
-5. **Re-scan**: run `@snipbin/redact` `scan()` (same ruleset the client uses). Any finding → 422 `UNREDACTED_SECRET` with `details.ruleIds` (rule ids only, **never the matched text**), nothing stored. Message: "Snipbin found something that still looks like a secret (GitHub token), so it wasn't saved. Remove it and try again."
+5. **Re-scan**: run `@snipbin/redact` `scan()` (same ruleset the client uses). Any finding → 422 `UNREDACTED_SECRET` with `details.ruleIds` (rule ids only, **never the matched text**), nothing stored. Message: "Snipbin found something that still looks like a secret (GitHub token), so it wasn't saved. Remove it and try again." For the CLI it says to run `npx snipbin@latest`, because an old copy has old rules.
 6. **Store**: generate id (retry once on collision), hash delete token, compute `sha256`, `byteSize`, `lineCount`, `expiresAt = now + expiresIn` (`1h` | `1d` | `7d`, default `1d`), store with `serverScanFindings = 0`.
 7. **Respond** with `CreatePasteResult` including the receipt.
 
@@ -214,13 +214,14 @@ npm test 2>&1 | npx snipbin                # share stdin
 npx snipbin build.log                       # share a file
 npx snipbin --dry-run < build.log           # print the cleaned log locally, send nothing
 Options: --title <text>  --expires 1h|1d|7d (default 1d)  --server <url> (env SNIPBIN_SERVER)
-         --also <regex> (repeatable, P1)    --no-env (skip env-value scan, P1)    --json (print result as JSON, P1)
+         --also <regex> (repeatable, stopped if it takes too long)    --no-env (skip env-value scan, P1)    --json (print result as JSON, P1)
 ```
 
 Behaviour:
 - **stdin is a TTY and no file given** → print usage and exit 2 (don't hang waiting for input).
-- **Env-value scan (P1, on by default)**: collect values of env vars whose names match `/(TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|PRIVATE_?KEY|CREDENTIAL|AUTH)/i`, length ≥ 8, and pass them as `knownValues`. Values never leave the machine and are never printed.
+- **Env-value scan (P1, on by default)**: collect values of env vars whose names match `/(TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|PRIVATE_?KEY|CREDENTIAL|AUTH)/i`, except settings such as `AUTH_MODE` or `SECRETS_REGION` (judged by name, never by value), length ≥ 8, and pass them as `knownValues`. Values never leave the machine and are never printed.
 - **Over 1 MB**: keep the **last** 1 MB (errors are at the end of logs), prepend `[snipbin: first N lines trimmed to fit 1 MB]`, and say so on stderr.
+- **Same log, same fingerprint**: line endings, progress bars and cursor codes are tidied by the same `normalizeLog` the website uses.
 - **Binary input**: refuse locally with the same rule as the server, exit 1.
 - Output: summary on **stderr** (`Removed 3 secrets: AWS access key ×1, GitHub token ×1, database password ×1`), the link alone on **stdout** (so `| pbcopy` works).
 - Exit codes: 0 shared, 1 input problem, 2 usage, 3 network/server error (message includes the server's error `message`).
@@ -250,7 +251,7 @@ The brief's checklist says **no passwords, keys or tokens in the repository**, a
 | Rate limited | "You've created a lot of links in the last hour. Try again in N minutes." |
 | Expired | Paste page: "This link expired on …" |
 | Not found | Paste page: "This link doesn't exist." |
-| DB down | 503 `UNAVAILABLE`, "Snipbin can't save links right now. Your log hasn't been sent anywhere else." |
+| DB down (unreachable, refusing or not answering) | 503 `UNAVAILABLE`, "Snipbin can't save links right now. Your log hasn't been sent anywhere else." |
 
 ## 7. Integrations
 
@@ -267,9 +268,9 @@ export const CreatePasteInput = z.object({
   content: z.string(),                              // size and emptiness have their own errors, see §6.1
   title: z.string().trim().max(120).optional(),
   source: PasteSource,
-  clientVersion: z.string().max(32).optional(),
+  clientVersion: z.string().regex(CLIENT_VERSION).optional(),   // "web" or "snipbin-cli 1.2.3": it is shown on the receipt
   expiresIn: ExpiresIn.default("1d"),
-  redactions: z.array(RedactionSummary).max(50).default([]),
+  redactions: z.array(RedactionSummary).max(50).default([]),   // ignored: the server counts the markers itself
 });
 
 export const Receipt = z.object({
