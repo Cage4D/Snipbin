@@ -121,7 +121,7 @@ Base path `/api`. JSON in and out (except `/raw`). The web app proxies `/api/*` 
 | Pri | Method | Path | Response | Notes |
 |---|---|---|---|---|
 | P0 | GET | `/api/demo-pastes` | `200 { items: PasteSummary[] }` | Demo pastes only, newest first, max 6. No pagination needed at this size. Real user pastes are never listed anywhere |
-| P0 | GET | `/api/health` | `200 { status: "ok", db: "ok", rulesetVersion }` | Used by Docker healthcheck and the deploy |
+| P0 | GET | `/api/health` | `200 { status: "ok", db: "ok", rulesetVersion }` | Used by `pnpm start` and the deploy |
 | P1 | GET | `/api/rules` | `200 { rulesetVersion, rules: RuleInfo[] }` | Powers "What Snipbin catches" page. Never returns example secrets, only a shape description |
 
 `CreatePasteResult`: `{ id, url, rawUrl, deleteToken, expiresAt, receipt }`

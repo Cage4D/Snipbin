@@ -4,6 +4,7 @@ import { apiUrl } from "./lib/api-url";
 const config: NextConfig = {
   poweredByHeader: false,
   agentRules: false,
+  experimental: { agentUpgrade: false },
   // One origin for the browser and the CLI, so there is no CORS setup. On Vercel, vercel.json sends
   // these paths to the API before they get here.
   async rewrites() {
