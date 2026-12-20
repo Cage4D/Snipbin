@@ -37,7 +37,7 @@ export function Hero() {
           </div>
           <LogPanel
             lines={heroAfter}
-            bar={<><span>snipbin.vercel.app/p/k3Vq9TzR2a</span><Pill tone="clean">✓ Link copied</Pill></>}
+            bar={<><span>getsnipbin.vercel.app/p/k3Vq9TzR2a</span><Pill tone="clean">✓ Link copied</Pill></>}
             foot={<><span>What our server received</span><Pill tone="clean">✓ 0 secrets found</Pill></>}
           />
         </Glow>

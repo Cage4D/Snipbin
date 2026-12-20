@@ -51,7 +51,7 @@ export const buildAfter: Line[] = [
 export const pipeLog: Line[] = [[grey("~/shop $ npm test 2>&1 | npx snipbin")], [text("Reading 1,204 lines…")]];
 export const linkLog: Line[] = [
   [grey("Removed 3 secrets: AWS access key ×1, GitHub token ×1, Database password ×1")],
-  [blue("https://snipbin.vercel.app/p/k3Vq9TzR2a")],
+  [blue("https://getsnipbin.vercel.app/p/k3Vq9TzR2a")],
 ];
 
 export const colourLog: Line[] = [

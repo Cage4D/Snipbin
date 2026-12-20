@@ -5,7 +5,7 @@ Share terminal logs without leaking secrets.
 Developers can share a failing terminal log as a link in one command, with secrets stripped on their own machine first,
 so pasting a CI log into Slack never leaks a key.
 
-- **Live:** https://snipbin.vercel.app
+- **Live:** https://getsnipbin.vercel.app
 - **Discipline:** Endurance, Code Olympics Winter Championship 2026. Solo entry by Cage4D.
 
 ![The Snipbin home page: a failing log with three secrets on the left, the cleaned log on the right](docs/home.png)
@@ -53,7 +53,7 @@ before upload. Here's how to check that:
   already clean.
 - **Send nothing.** `npx snipbin --dry-run < build.log` prints exactly what would be uploaded.
 - **Compare the fingerprint.** The receipt shows the SHA-256 of the bytes we received. The raw link returns them:
-  `curl -s 'https://snipbin.vercel.app/raw/<id>?ansi=1' | sha256sum`
+  `curl -s 'https://getsnipbin.vercel.app/raw/<id>?ansi=1' | sha256sum`
 - **Try to break it.** Post a log with a secret straight to the API. It answers 422 `UNREDACTED_SECRET`, names the kind
   of secret, and saves nothing.
 

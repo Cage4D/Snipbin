@@ -75,7 +75,7 @@ export default function HowItWorksPage() {
           The raw link with <code>?ansi=1</code> returns the exact bytes we stored. Hash them and compare with the
           SHA-256 on the page.
         </p>
-        <Command>{"curl -s 'https://snipbin.vercel.app/raw/<id>?ansi=1' | sha256sum"}</Command>
+        <Command>{"curl -s 'https://getsnipbin.vercel.app/raw/<id>?ansi=1' | sha256sum"}</Command>
       </Section>
 
       <Section id="limits" title="What it can miss" lead="Patterns are a strong safety net, not a guarantee.">
