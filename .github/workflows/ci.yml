@@ -46,6 +46,10 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0 # the whole history, not just the last commit
-      - uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
+      # Run directly: the official action only looks at the commits in this push.
+      - name: Scan every commit with gitleaks
+        run: |
+          curl -sSfLo gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz
+          echo "9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c  gitleaks.tar.gz" | sha256sum --check
+          tar xzf gitleaks.tar.gz gitleaks
+          ./gitleaks git --redact --verbose

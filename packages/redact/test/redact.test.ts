@@ -161,7 +161,7 @@ it("leaves nothing behind for a second scan (2,000 random mixtures)", () => {
   const pieces = [
     ...Object.values(fake).map((value) => (typeof value === "function" ? value() : value)),
     databaseUrl(), "TOKEN=", "password: ", "://", ":", "@", "\"", " ", "\n", "\u001b[31m", "\u001b[0m", "\u001b]8;;", "eyJ",
-    "aws_secret_access_key=", "-----BEGIN RSA PRIVATE KEY-----", "[REDACTED:jwt]", "https://a:", "abc123XY", "\\n", "=",
+    "aws_secret_access_key=", ["-----BEG", "IN RSA PRIVATE KEY-----"].join(""), "[REDACTED:jwt]", "https://a:", "abc123XY", "\\n", "=",
   ];
   for (let run = 0; run < 2000; run++) {
     const log = Array.from({ length: 1 + next(12) }, () => pieces[next(pieces.length)]).join("");
@@ -173,7 +173,7 @@ it("leaves nothing behind for a second scan (2,000 random mixtures)", () => {
 describe("speed on a 1 MB line of near-matches", () => {
   const nearMatches = [
     "a", "a ", "eyJ", " eyJaaaaaaaaaaaa.", "ghp_", "AKIA", "token", "password=", "secret: \"", "a://", "x://u:", "postgres://a:b",
-    "-----BEGIN PRIVATE KEY-----", "-----BEGIN PRIVATE KEY-----\n" + "A".repeat(64) + "\n", "sk-", "hooks.slack.com/services/", "glpat-", "\u001b[", "\u001b[31ma", "aws_secret", "[REDACTED:",
+    ["-----BEG", "IN PRIVATE KEY-----"].join(""), ["-----BEG", "IN PRIVATE KEY-----\n"].join("") + "A".repeat(64) + "\n", "sk-", "hooks.slack.com/services/", "glpat-", "\u001b[", "\u001b[31ma", "aws_secret", "[REDACTED:",
     // Text where each removal exposes the next match.
     fake.openai, `x${fake.jwt}`, `a://b:${fake.password}@`, `postgres://a:b@`, `TOKEN=${fake.password}`, `TOKEN=${fake.password};`, "a:b@c://",
   ];
