@@ -3,7 +3,7 @@ import tseslint from "typescript-eslint";
 import globals from "globals";
 
 export default tseslint.config(
-  { ignores: ["**/dist/**", "**/.next/**", "**/generated/**", "docs/**", ".data/**", "**/next-env.d.ts", "test-results/**", "playwright-report/**"] },
+  { ignores: ["**/dist/**", "**/compiled/**", "**/.next/**", "**/generated/**", "docs/**", ".data/**", "**/next-env.d.ts", "test-results/**", "playwright-report/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
