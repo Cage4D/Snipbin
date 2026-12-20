@@ -1,7 +1,7 @@
 ## Blind tests
 
 The samples above were written together with the rules, so they can't show what the rules overlook. Gemini, another AI
-model, wrote two further sets of logs with fake secrets. The rules hadn't been adjusted to either set when it was scored.
+model, wrote three further sets of logs with fake secrets. The rules hadn't been adjusted to any set when it was scored.
 For the second set, the expected results were saved before the command was first run.
 
 | | First test | Second test |
@@ -41,3 +41,27 @@ It also removed harmless text from three logs, which newer rules leave alone: a 
 
 The second test has limits too. It ran in the same conversation as Gemini's earlier audit, so Gemini remembered the
 source of version 0.1.0 when it wrote these logs. It didn't look at 0.2.0 first. The logs are short, and their mix of secrets was chosen for variety, so don't read the score as a catch rate for real logs.
+
+### New logs for version 0.4.0
+
+Gemini then wrote a third set. The scoring script was finished before the logs existed, the published `snipbin` 0.4.0
+(rules 1.3.0) was scored once, and no rule was changed afterwards.
+
+| | Version 0.4.0 |
+|---|---|
+| Fake secrets caught | **135 of 145**, in 60 logs |
+| Harmless logs left alone | **60 of 60** |
+| Environment variable values caught | **12 of 12** |
+
+This test wasn't fully blind. Gemini wrote the logs in the same conversation as its earlier tests, so it remembered the
+source of 0.1.0 and what 0.2.0 missed. Many of the logs repeat those kinds of secret, which had been fixed since, so the
+score may be flattering. It has no output from real tools.
+
+The 10 misses:
+
+- **Passwords under 8 characters:** 2.
+- **Values with nothing naming them:** 3, one of them a password in a PHP stack trace.
+- **Passwords after a command option:** 2, from `mysql -p…` and `ldapsearch -w`.
+- **A secret in a YAML block:** 1.
+- **Service keys under a name the rules don't know:** 2, a New Relic key named `new_relic` and a Twilio key named
+  `twilio_key`.

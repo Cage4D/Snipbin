@@ -120,20 +120,21 @@ Pattern matching is a strong safety net, not a guarantee. Names, emails and inte
 random password with nothing next to it to give it away. In the composer, select anything else private and choose
 **Remove this too**.
 
-We had Gemini test `snipbin` 0.2.0 on logs the rules had never seen:
+We had Gemini write logs with fake secrets, and changed no rules between seeing a set of logs and scoring it:
 
-| Blind test of 0.2.0 | Score |
-|---|---|
-| Fake secrets caught, in 65 logs | 120 of 148 |
-| Harmless logs left alone | 61 of 65 |
-| Secrets caught in output from 5 real tools | 11 of 12 (two were never printed, so really 9 of 10) |
-| Environment variable values caught | 9 of 12 |
+| | 0.2.0 | 0.4.0, on new logs |
+|---|---|---|
+| Fake secrets caught | 120 of 148 | 135 of 145 |
+| Harmless logs left alone | 61 of 65 | 60 of 60 |
+| Environment variable values caught | 9 of 12 | 12 of 12 |
+| Secrets caught in output from 5 real tools | 11 of 12 (two were never printed, so really 9 of 10) | not tested |
 
-Most misses were service keys without a name the rules know, passwords after a command option, passwords under 8
-characters, and values with nothing naming them. [The benchmark](docs/redaction-benchmark.md#blind-tests) lists every
-kind, with corrections to the score and the limits of the test.
+The 0.4.0 test wasn't fully blind. Gemini remembered its earlier tests, including what 0.2.0 missed, and many of the new
+logs repeat those kinds of secret. The two sets differ, so don't read the gap as an exact improvement.
 
-Later versions fix some of these misses and the false alarms that changed text. They haven't had a blind test of their own.
+0.4.0 missed passwords under 8 characters, values with nothing naming them, passwords after some command options, a secret
+in a YAML block, and New Relic and Twilio keys. [The benchmark](docs/redaction-benchmark.md#blind-tests) lists every miss,
+with the limits of each test.
 
 ## Tests
 
@@ -157,7 +158,7 @@ limit, because the address header could be made up.
 - **Claude Code (Claude Opus 5.5)** wrote the application code, tests and documentation in this repository, working from
   the specs here ([backend](BACKEND_SPEC.md), [frontend](FRONTEND_SPEC.md), [design](SITE.md)).
 - **Claude** also helped write those specs and made the design mock-ups and design system in [`docs`](docs).
-- **Gemini** audited the finished project and wrote the logs for two [blind tests](docs/redaction-benchmark.md#blind-tests).
+- **Gemini** audited the finished project and wrote the logs for three [tests](docs/redaction-benchmark.md#blind-tests).
   Each audit finding was reproduced before anything was changed, and the second test's scores were checked with a separate
   script.
 - **Cage4D** set the idea, scope and rules, directed the backend architecture as well as the frontend and design (see
