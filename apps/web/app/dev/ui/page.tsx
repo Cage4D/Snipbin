@@ -30,9 +30,9 @@ const receipt: PasteView["receipt"] = {
   receivedBytes: 84_212,
   sha256: "3f9a0c71".repeat(8),
   serverScanFindings: 0,
-  rulesetVersion: "1.0.0",
+  rulesetVersion: "1.1.0",
   redactedOn: "your terminal",
-  clientVersion: "snipbin-cli 0.1.0",
+  clientVersion: "snipbin-cli 0.2.0",
   reportedRedactions: summary,
 };
 const demos: PasteSummary[] = ["jest: 3 failing tests", "next build: Type error in app/page.tsx"].map((title, i) => ({
@@ -44,9 +44,9 @@ const demos: PasteSummary[] = ["jest: 3 failing tests", "next build: Type error 
   removedCount: i === 0 ? 2 : 0,
 }));
 
-/** Every component in one place, for checking changes by eye. Not linked from anywhere, and off on the live site. */
+/** Every component in one place, for checking changes by eye. Not linked from anywhere, and only there in `pnpm dev`. */
 export default function ComponentsPage() {
-  if (process.env.VERCEL_ENV === "production") notFound();
+  if (process.env.NODE_ENV === "production") notFound();
   return (
     <main className="app-wrap gallery">
       <h1 className="t-display-48">Components</h1>

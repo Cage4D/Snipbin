@@ -51,3 +51,4 @@ test("says so when a link or page doesn't exist", async ({ page }) => {
   expect(response?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "This page doesn’t exist." })).toBeVisible();
 });
+  expect((await page.goto("/dev/ui"))?.status()).toBe(404);
