@@ -281,6 +281,58 @@ describe("overlaps and repeats", () => {
   });
 });
 
+describe("other copies of a secret", () => {
+  it.each([
+    ["before and after it", `sent ${fake.password}\nDB_PASSWORD=${fake.password}\ngot ${fake.password}`, fake.password, 3],
+    ["glued to other text", `x${fake.bearer}y\nAPI_TOKEN=${fake.bearer}`, fake.bearer, 2],
+    ["in a URL query", `API_TOKEN=${fake.bearer}\nGET /me?k=${fake.bearer}&page=2`, fake.bearer, 2],
+    ["longer than 64 characters", `AccountKey=${fake.azure}\nusing ${fake.azure} now`, fake.azure, 2],
+    ["found by a rule with a label of its own", `-u ci:x\nurl https://ci:${fake.password}@acme.dev\nused ${fake.password}`, fake.password, 2],
+  ])("removes copies %s", (_, log, secret, count) => {
+    const { text, findings } = redact(log);
+    expect(text).not.toContain(secret);
+    expect(new Set(findings.map((finding) => finding.ruleId)).size).toBe(1);
+    expect(findings).toHaveLength(count);
+    expect(scan(text)).toEqual([]);
+  });
+  it("removes a copy split by a colour code", () => {
+    const copy = `${fake.password.slice(0, 5)}\u001b[31m${fake.password.slice(5)}`;
+    expect(redact(`DB_PASSWORD=${fake.password}\nsent ${copy}!`).text).toBe(
+      "DB_PASSWORD=[REDACTED:assignment-secret]\nsent [REDACTED:assignment-secret]\u001b[31m!",
+    );
+  });
+  it.each([
+    ["postgres16", "starting postgres16 container"],
+    ["Summer2026!", "Summer2026! sale banner"],
+    ["correct-horse-battery", "the correct-horse-battery comic"],
+    ["acme-prod-db-2026", "connecting to acme-prod-db-2026"],
+    ["loginUser2026", "function loginUser2026 failed"],
+    ["production", "deploying to production"],
+    ["20261220101500", "migration 20261220101500 applied"],
+  ])("keeps other uses of a password that could be an ordinary word: %s", (password, rest) => {
+    expect(redact(`postgres://app:${password}@db:5432/shop\n${rest}`).text).toBe(
+      `postgres://app:[REDACTED:database-password]@db:5432/shop\n${rest}`,
+    );
+  });
+  it("leaves copies of what a pattern of your own matched to that pattern", () => {
+    expect(redact("id=a1B2c3D4e5 a1B2c3D4e5", { extraPatterns: [/(?<=id=)\S+/] }).text).toBe("id=[REDACTED:custom] a1B2c3D4e5");
+  });
+
+  const unique = (i: number) => `${(i * 7919 + 1_000_003).toString(36)}Kx${(i * 104729 + 999_983).toString(36)}`;
+  it.each([
+    ["many secrets", (i: number) => `TOKEN=${unique(i)} then ${unique(i)}\n`],
+    ["many secrets that start the same", (i: number) => `TOKEN=${fake.bearer}${unique(i)} then ${fake.bearer}${unique(i)}\n`],
+    ["many secrets of different lengths", (i: number) => `TOKEN=a1B2c3D4${"e5F6".repeat(i % 300)}${i} a1B2c3D4\n`],
+  ])("stays fast with %s", (_, line) => {
+    let log = "";
+    for (let i = 0; log.length < 1_000_000; i++) log += line(i);
+    const started = performance.now();
+    const { text } = redact(log);
+    expect(performance.now() - started).toBeLessThan(process.env.CI ? 3000 : 1500);
+    expect(scan(text)).toEqual([]);
+  });
+});
+
 describe("options", () => {
   it("removes exact values from the environment, whatever they look like", () => {
     const text = "using correct horse battery today";

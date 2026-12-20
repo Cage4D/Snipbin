@@ -1,4 +1,5 @@
 import { colourCodesIn, stripAnsi } from "./ansi.js";
+import { findCopies } from "./copies.js";
 import { exactValues, wholeMatch, type Matcher, type Range } from "./matchers.js";
 import { CUSTOM_RULE, KNOWN_VALUE_RULE, labelFor, MATCHING_RULES, RULES } from "./rules.js";
 
@@ -79,7 +80,7 @@ export function scan(text: string, options: ScanOptions = {}): Finding[] {
   const hasEscapes = plain.length !== text.length;
 
   let remaining = blankOut(plain, markerRanges(plain));
-  const found: Candidate[] = [];
+  const found: (Range & { ruleId: string })[] = [];
   // Removing one secret can leave a neighbour that now stands alone, so repeat until nothing is
   // left. This is what makes scan(redact(text).text) always empty. Ordinary logs need two rounds.
   for (let round = 1; ; round++) {
@@ -93,8 +94,14 @@ export function scan(text: string, options: ScanOptions = {}): Finding[] {
     // Text built to give up one match per round would take minutes. Past the limit, take the whole
     // line around each match: removing too much is safe, and nothing is left there to match again.
     const merged = mergeOverlaps(round < MAX_ROUNDS ? candidates : candidates.map((c) => widenToLine(remaining, c)));
-    found.push(...merged);
+    const secrets = merged
+      // What you name yourself, with --also or a variable, is already looked for everywhere.
+      .filter(({ ruleId }) => ruleId !== CUSTOM_RULE.id && ruleId !== KNOWN_VALUE_RULE.id)
+      .map(({ ruleId, start, end }) => ({ ruleId, value: remaining.slice(start, end) }));
     remaining = blankOut(remaining, merged);
+    const copies = findCopies(remaining, secrets);
+    remaining = blankOut(remaining, copies);
+    found.push(...merged, ...copies);
   }
 
   return found
