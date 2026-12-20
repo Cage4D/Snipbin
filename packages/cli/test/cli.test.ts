@@ -85,6 +85,27 @@ describe("sharing", () => {
     expect(received).toEqual([]);
   });
 
+  it.each([
+    ["AUTH_MODE", "production"],
+    ["AUTH_PROVIDER", "cloudflare"],
+    ["OAUTH_TOKEN_METHOD", "client_post"],
+    ["SECRETS_REGION", "eu-west-1"],
+    ["TOKEN_TYPE", "session_id"],
+    ["SECRET_NAME", "billing-db"],
+    ["GIT_AUTHOR_NAME", "Ada Lovelace"],
+    ["AUTHOR", "Ada Lovelace"],
+  ])("leaves the value of %s alone", async (name, value) => {
+    const log = `deploying to ${value} failed`;
+    expect((await run(log, ["--dry-run"], { [name]: value })).stdout).toBe(log);
+  });
+  it.each(["DB_PASSWORD", "AUTH", "BASIC_AUTH", "AUTHORIZATION", "VAULT_SECRET_ID", "npm_config__auth", "MODE_TOKEN", "PASSWORD_PROD"])(
+    "removes even a weak value of %s",
+    async (name) => {
+      const { stdout } = await run("login with password1 ok", ["--dry-run"], { [name]: "password1" });
+      expect(stdout).toBe("login with [REDACTED:known-value] ok");
+    },
+  );
+
   it("reads a file, removes --also matches and prints JSON", async () => {
     const file = join(mkdtempSync(join(tmpdir(), "snipbin-")), "build.log");
     writeFileSync(file, "ticket ACME-1234 and ACME-99");
