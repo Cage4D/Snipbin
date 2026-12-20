@@ -169,7 +169,7 @@ async function RulesTable() {
 
 function RulesSkeleton() {
   return (
-    <div className="how-skeleton" aria-busy="true" aria-label="Loading the rules">
+    <div className="how-skeleton" role="status" aria-busy="true" aria-label="Loading the rules">
       {Array.from({ length: 8 }, (_, i) => <div className="paste-skeleton" key={i} />)}
     </div>
   );
