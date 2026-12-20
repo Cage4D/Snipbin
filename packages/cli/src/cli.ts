@@ -1,6 +1,14 @@
 import { readFile } from "node:fs/promises";
-import { redact, summarize } from "@snipbin/redact";
-import { findLogProblem, formatRemovals, isBinary, isEmptyLog, keepEnd, MAX_TITLE_LENGTH, pluralize } from "@snipbin/shared";
+import { countMarkers, redact } from "@snipbin/redact";
+import {
+  findLogProblem,
+  formatRemovals,
+  isBinary,
+  isEmptyLog,
+  keepEnd,
+  MAX_TITLE_LENGTH,
+  pluralize,
+} from "@snipbin/shared";
 import { VERSION } from "./config.js";
 import { secretEnvValues } from "./env-values.js";
 import { CliError, EXIT } from "./errors.js";
@@ -42,12 +50,14 @@ async function share(io: Io): Promise<number> {
 
   const rules = { knownValues: options.scanEnv ? secretEnvValues(io.env) : [], extraPatterns: options.also };
   // Clean the whole log before trimming it: a cut through a key would leave half of it unrecognisable.
-  const cleaned = redact(log, rules);
-  const title = redact(cleanTitle(options), rules);
-  const { text, trimmedLines } = keepEnd(cleaned.text);
-  const redactions = summarize([...cleaned.findings, ...title.findings]);
+  const { text, isTrimmed, trimmedLines } = keepEnd(redact(log, rules).text);
+  const title = redact(cleanTitle(options), rules).text;
+  const redactions = countMarkers(text, title);
 
-  if (trimmedLines > 0) io.stderr(`This log is over 1 MB, so the first ${pluralize(trimmedLines, "line")} were left out.\n`);
+  if (isTrimmed) {
+    const left = trimmedLines > 0 ? `the first ${pluralize(trimmedLines, "line")} were left out` : "only the end of it was kept";
+    io.stderr(`This log is over 1 MB, so ${left}.\n`);
+  }
   const removed = redactions.reduce((total, item) => total + item.count, 0);
   io.stderr(
     removed > 0
@@ -56,14 +66,14 @@ async function share(io: Io): Promise<number> {
   );
 
   if (options.dryRun) {
-    io.stdout(options.json ? `${JSON.stringify({ content: text, title: title.text || null, redactions }, null, 2)}\n` : text);
+    io.stdout(options.json ? `${JSON.stringify({ content: text, title: title || null, redactions }, null, 2)}\n` : text);
     io.stderr("Nothing sent. Remove --dry-run to share.\n");
     return EXIT.ok;
   }
 
   const result = await upload(options.server, {
     content: text,
-    title: title.text.slice(0, MAX_TITLE_LENGTH) || undefined,
+    title: title.slice(0, MAX_TITLE_LENGTH) || undefined,
     source: "CLI",
     clientVersion: `snipbin-cli ${VERSION}`,
     expiresIn: options.expires,

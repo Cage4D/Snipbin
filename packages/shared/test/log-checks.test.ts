@@ -29,7 +29,9 @@ describe("keepEnd", () => {
     expect(text.split("\n")[1]).toBe(`line ${trimmedLines}`);
   });
   it("never splits a character when the log is one long line", () => {
-    const { text } = keepEnd("€".repeat(500_000));
+    const { text, isTrimmed, trimmedLines } = keepEnd("€".repeat(500_000));
+    expect([isTrimmed, trimmedLines]).toEqual([true, 0]);
+    expect(text).toMatch(/^\[snipbin: start of this line trimmed to fit 1 MB\]\n€/);
     expect(text).not.toContain("\ufffd");
     expect(byteLength(text)).toBeLessThanOrEqual(MAX_CONTENT_BYTES);
   });

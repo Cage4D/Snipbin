@@ -20,11 +20,7 @@ export interface Finding {
   end: number;
 }
 
-export interface RemovalCount {
-  ruleId: string;
-  label: string;
-  count: number;
-}
+export type RemovalCount = { ruleId: string; label: string; count: number };
 
 export interface RedactResult {
   text: string;
@@ -61,6 +57,11 @@ export function splitMarkers(text: string): (string | { ruleId: string; label: s
   }
   if (from < text.length) parts.push(text.slice(from));
   return parts;
+}
+
+/** Counts the markers in cleaned text: what was really removed from it, wherever that happened. */
+export function countMarkers(...texts: string[]): RemovalCount[] {
+  return summarize(texts.flatMap(splitMarkers).filter((part) => typeof part !== "string"));
 }
 
 export function scan(text: string, options: ScanOptions = {}): Finding[] {

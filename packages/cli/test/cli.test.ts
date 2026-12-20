@@ -101,6 +101,18 @@ describe("sharing", () => {
     expect(byteLength(content)).toBeLessThanOrEqual(MAX_CONTENT_BYTES);
     expect(content).not.toContain(fake.github.slice(-12));
   });
+
+  it("counts only the secrets in the part it kept", async () => {
+    const result = await run(`token ${fake.github}\n${"a clean line\n".repeat(90_000)}TOKEN=${fake.npm}\n`, ["--json"]);
+    expect(received[0]!.body.redactions).toEqual([{ ruleId: "npm-token", label: "npm token", count: 1 }]);
+    expect(result.stderr).toContain("Removed 1 secret: npm token ×1");
+  });
+
+  it("says so when it has to cut one enormous line", async () => {
+    const { stdout, stderr } = await run("x".repeat(1_200_000), ["--dry-run"]);
+    expect(stderr).toContain("This log is over 1 MB, so only the end of it was kept.");
+    expect(stdout).toMatch(/^\[snipbin: start of this line trimmed to fit 1 MB\]\nx/);
+  });
 });
 
 describe("problems", () => {

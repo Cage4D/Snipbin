@@ -1,4 +1,4 @@
-import { redact, splitMarkers, summarize, type Finding } from "@snipbin/redact";
+import { countMarkers, redact, type Finding } from "@snipbin/redact";
 import { findLogProblem, keepEnd, type LogProblem, type RedactionSummary } from "@snipbin/shared";
 import { normalizeLog } from "./ansi";
 
@@ -32,8 +32,6 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
   }
   const log = redact(data.text);
   const title = redact(data.title);
-  // Counted from the cleaned text, so parts removed by hand or by an earlier trim are included.
-  const markers = [...splitMarkers(log.text), ...splitMarkers(title.text)].filter((part) => typeof part !== "string");
   self.postMessage({
     kind: "check",
     id: data.id,
@@ -41,6 +39,7 @@ self.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
     cleanText: log.text,
     cleanTitle: title.text,
     findings: log.findings,
-    summary: summarize(markers),
+    // Counted from the cleaned text, so parts removed by hand or by an earlier trim are included.
+    summary: countMarkers(log.text, title.text),
   } satisfies CheckResult);
 };

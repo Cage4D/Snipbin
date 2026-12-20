@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { RULESET_VERSION, scan, splitMarkers, stripAnsi, summarize } from "@snipbin/redact";
+import { countMarkers, RULESET_VERSION, scan, stripAnsi } from "@snipbin/redact";
 import {
   byteLength,
   CreatePasteInput,
@@ -10,7 +10,6 @@ import {
   type CreatePasteResult,
   type PasteSummary,
   type PasteView,
-  type RedactionSummary,
   type ValidPasteInput,
 } from "@snipbin/shared";
 import { ApiException } from "../common/api-exception.js";
@@ -138,7 +137,8 @@ export class PastesService {
       byteSize: byteLength(input.content),
       lineCount: countLines(input.content),
       sha256: sha256(input.content),
-      redactions: countMarkers(input.content, input.title),
+      // Read from the log rather than from the request, where anyone can claim any number.
+      redactions: countMarkers(input.content, input.title ?? ""),
       serverScanFindings: 0,
       serverScanRulesetVersion: RULESET_VERSION,
       deleteTokenHash: sha256(deleteToken),
@@ -185,14 +185,6 @@ function notFound(): ApiException {
 
 function hasPrismaCode(error: unknown, code: string): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
-}
-
-/**
- * What was removed, read from the markers that arrived. The request says this too, but anyone can
- * post made-up numbers, and the page should only show what is really in the log.
- */
-function countMarkers(content: string, title = ""): RedactionSummary[] {
-  return summarize([...splitMarkers(content), ...splitMarkers(title)].filter((part) => typeof part !== "string"));
 }
 
 /** Counts the way an editor does: a final line break ends the last line, it doesn't start another. */
