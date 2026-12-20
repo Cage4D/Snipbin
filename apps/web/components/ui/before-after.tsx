@@ -9,7 +9,7 @@ export function BeforeAfter({ before, after, count }: { before: Line[]; after: L
       <div data-before>
         <div className="sb-ba__lab">
           <span>What you pasted</span>
-          <Pill tone="found">{count} secrets</Pill>
+          <Pill tone="found-paper">{count} secrets</Pill>
         </div>
         <LogPanel lines={before} />
       </div>

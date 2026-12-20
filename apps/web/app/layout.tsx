@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { preload } from "react-dom";
 import { Footer } from "@/components/ui/footer";
+import { SmoothScroll } from "@/components/motion/smooth-scroll";
 import { Nav } from "@/components/ui/nav";
 import "@/styles/tokens.css";
 import "@/styles/components.css";
@@ -9,6 +10,8 @@ import "@/styles/app.css";
 import "@/styles/home.css";
 import "@/styles/paste.css";
 import "@/styles/composer.css";
+import "@/styles/how.css";
+import "@/styles/motion.css";
 
 const title = "Snipbin — Share terminal logs without leaking secrets";
 const description =
@@ -36,6 +39,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <Nav />
         <div id="content" tabIndex={-1}>{children}</div>
         <Footer />
+        <SmoothScroll />
       </body>
     </html>
   );

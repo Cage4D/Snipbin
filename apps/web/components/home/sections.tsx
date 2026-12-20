@@ -49,7 +49,7 @@ export function WhatLeaves() {
     <section className="sb-paper home-paper" data-scrub>
       <div className="app-wrap">
         <div className="home-paper__head">
-          <h2 className="t-display-64" data-reveal="h2-paper">What leaves your machine</h2>
+          <h2 className="t-display-64" data-reveal="h2">What leaves your machine</h2>
           <p className="t-lead sb-lead" data-follow>
             Snipbin removes secrets where the log is, then uploads only what’s left. Here’s a failed Docker build,
             before and after.

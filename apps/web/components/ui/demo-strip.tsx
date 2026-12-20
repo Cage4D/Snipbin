@@ -39,7 +39,7 @@ export function DemoStripSkeleton() {
 
 function Strip({ children, isLoading }: { children: ReactNode; isLoading?: boolean }) {
   return (
-    <section className="app-demos" aria-labelledby="demos-title" aria-busy={isLoading} data-follow="hero">
+    <section className="app-demos" aria-labelledby="demos-title" aria-busy={isLoading}>
       <div className="sb-demos">
         <div className="sb-demos__lab">
           <h2 id="demos-title">Recent demo pastes</h2>

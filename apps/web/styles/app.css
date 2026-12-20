@@ -70,6 +70,9 @@ button { font: inherit; color: inherit; }
   .app-actions > .sb-btn { height: var(--control-lg); flex: 1 1 auto; }
 }
 
+/* Coral is too light for small text on white, so this mixes in black to reach 4.5:1. */
+.sb-pill--found-paper { background: var(--coral-bg); color: color-mix(in srgb, var(--coral) 70%, var(--paper-ink)); }
+
 /* Long text in a panel's bar gives way to the pill beside it. */
 .sb-log__bar > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sb-log__bar > .sb-pill, .sb-log__foot > .sb-pill { flex: none; }

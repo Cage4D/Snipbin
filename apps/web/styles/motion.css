@@ -1,0 +1,13 @@
+/* Motion needs JavaScript, but the page must not flash its finished state first. These parts wait
+   for it, and show by themselves after three seconds if it never comes. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal="h1"], [data-follow="hero"], [data-stage] .sb-chip, [data-stage] .sb-pill { visibility: hidden; animation: motion-fallback 0s 3s forwards; }
+  /* This strip arrives from the server after the page, so it fades in without waiting for anything. */
+  .app-demos { animation: motion-follow .8s cubic-bezier(.16, 1, .3, 1) .5s both; }
+}
+@keyframes motion-fallback { to { visibility: visible; } }
+@keyframes motion-follow { from { opacity: 0; transform: translateY(14px); } }
+
+/* A letter's colour is painted as its background, which stops at its box. Room for tails and overhang. */
+.motion-char { padding: 0 .06em .2em 0; margin: 0 -.06em -.2em 0; -webkit-background-clip: text; background-clip: text; }
+[data-stage] .sb-secret { display: inline-block; }
