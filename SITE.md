@@ -102,6 +102,9 @@ All secrets shown anywhere are **truncated with "…"** so no full secret-shaped
 - **19 Dec:** the "Catches" strip became "Recent demo pastes" so the home page matches golden path step 1 (FRONTEND_SPEC.md).
 - **19 Dec (design system):** log viewer uses classic terminal colours (Cage's pick), with red, blue, magenta, black and bright black lifted to 4.5:1 on the panel; icons are the custom thin-line set (Cage's pick); confirmations happen inline on the button, no toasts (Cage's pick, so ask-sonner is not needed). The secondary-button outline is `border-strong` #5d6676 instead of the mock's #4d4d4d, to meet 3:1 for controls.
 - **20 Dec:** no Docker (hosting is Vercel only). The "Run your own" feature row now reads "One `pnpm start` starts the whole thing on your machine." Layout unchanged.
+- **20 Dec (build):** New paste in the header is blue only on the home page. Other pages have their own blue button, and there is one per screen.
+- **20 Dec (build):** the coral "3 secrets" pill on the white section mixes in black to reach 4.5:1.
+- **20 Dec (build):** logs over 4,000 lines show in the composer without a text box (Chromium takes 17 s to fill one). They can still be cleaned by selecting text.
 - **20 Dec:** database URLs get their own label, "Database password", so the composer matches golden path step 3.
 
 ## 11. Skills (in order)

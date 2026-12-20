@@ -1,0 +1,132 @@
+# Snipbin
+
+Share terminal logs without leaking secrets.
+
+Developers can share a failing terminal log as a link in one command, with secrets stripped on their own machine first,
+so pasting a CI log into Slack never leaks a key.
+
+- **Live:** https://snipbin.vercel.app
+- **Discipline:** Endurance, Code Olympics Winter Championship 2026. Solo entry by Cage4D.
+
+![The Snipbin home page: a failing log with three secrets on the left, the cleaned log on the right](docs/home.png)
+
+## Run it
+
+You need [Node.js](https://nodejs.org) 22.18 or newer and [pnpm](https://pnpm.io/installation) (`npm install -g pnpm`).
+
+```bash
+git clone https://github.com/Cage4D/Snipbin.git && cd Snipbin && pnpm start
+```
+
+Then open http://localhost:3000. That one command installs the dependencies, starts its own Postgres, adds the demo
+pastes, and builds and runs the API and the website. No Docker, accounts or keys. The first run takes a few minutes;
+`Ctrl+C` stops everything.
+
+Share a log from your terminal to your local copy:
+
+```bash
+npm test 2>&1 | node packages/cli/dist/main.js --server http://localhost:3000
+```
+
+| Command | What it does |
+|---|---|
+| `pnpm dev` | Same as `pnpm start`, reloading as you edit |
+| `pnpm test` | Unit and API tests, with a throwaway Postgres |
+| `pnpm test:e2e` | Browser tests on the production build (first: `pnpm exec playwright install chromium`) |
+| `pnpm bench:redact` | Measure the detector and rewrite [the report](docs/redaction-benchmark.md) |
+| `pnpm typecheck`, `pnpm lint` | Static checks |
+
+To use other ports: `PORT=3001 API_PORT=4001 pnpm start`.
+
+## Try it in 30 seconds
+
+1. Click **Try it with a sample log**. Three fake secrets in a failing Jest log are highlighted.
+2. Click **Create link**. Only the cleaned log is uploaded.
+3. On the paste page, read **What our server received**: the server's own check found 0 secrets.
+
+## Don't take our word for it
+
+Other command-line paste sites hide secrets on the server, after your log has already arrived. Snipbin removes them
+before upload. Here's how to check that:
+
+- **Watch the request.** Open your browser's network tab and click **Create link**. The body of `POST /api/pastes` is
+  already clean.
+- **Send nothing.** `npx snipbin --dry-run < build.log` prints exactly what would be uploaded.
+- **Compare the fingerprint.** The receipt shows the SHA-256 of the bytes we received. The raw link returns them:
+  `curl -s 'https://snipbin.vercel.app/raw/<id>?ansi=1' | sha256sum`
+- **Try to break it.** Post a log with a secret straight to the API. It answers 422 `UNREDACTED_SECRET`, names the kind
+  of secret, and saves nothing.
+
+## How it fits together
+
+```
+ your machine                                    server
+┌──────────────────────────────────┐           ┌───────────────────────────────┐
+│ browser (web worker)  ┐          │  cleaned  │ API: checks again, refuses    │
+│                       ├ @snipbin │ ────────► │ anything that looks like a    │──► Postgres
+│ terminal (npx snipbin)┘  /redact │   log     │ secret, writes the receipt    │    (expires)
+└──────────────────────────────────┘           └───────────────┬───────────────┘
+                                                               ▼
+                                                   paste page with the receipt
+```
+
+| Folder | What it is |
+|---|---|
+| [`packages/redact`](packages/redact) | Finds and removes secrets. No dependencies. The same code runs in the browser, the terminal and the API |
+| [`packages/shared`](packages/shared) | Zod schemas, limits and log checks, used by all the others |
+| [`packages/cli`](packages/cli) | The `snipbin` command |
+| [`apps/api`](apps/api) | NestJS and Prisma on Postgres |
+| [`apps/web`](apps/web) | Next.js website |
+| [`e2e`](e2e) | Playwright tests of the whole system, including the CLI |
+
+## Key decisions
+
+- **One detector everywhere.** Browser, terminal and server can't disagree about what a secret is, and the receipt
+  records which rules version the server used.
+- **The server refuses instead of cleaning.** If a secret does arrive, the upload fails. Quietly fixing it would mean
+  the promise was already broken.
+- **Match on plain text, remove from the original.** Colour codes can split a key in half, where a simple search misses
+  it. The detector strips them, remembers every position, and removes the original range.
+- **Exact environment values.** From the terminal, Snipbin also removes the values of variables named like `TOKEN` or
+  `PASSWORD`. That catches key formats no pattern knows.
+- **Rules can't hang.** Every pattern is bounded, and tests run each one on 1 MB lines of near-matches.
+- **Nothing unchecked is sent.** Create link stays off until the check of exactly that text has finished.
+- **No full fake secrets in the repository.** Test secrets are joined from pieces at runtime and demo ones end in "…".
+  Gitleaks checks the history in CI.
+- **Logs never include pastes.** A test posts a marked log and fails if the marker shows up in the server's output.
+- **No accounts.** Links are random (about 59 bits), never listed, and expire. Whoever made one can delete it.
+- **Postgres without Docker.** `pnpm start` runs a real Postgres from an npm package, so local and live use the same
+  database.
+
+## What it doesn't do
+
+Pattern matching is a strong safety net, not a guarantee. Names, emails and internal hostnames are left in, and so is a
+random password with nothing next to it to give it away. [The benchmark](docs/redaction-benchmark.md) lists what is
+missed. In the composer, select anything else private and choose **Remove this too**.
+
+## Tests
+
+Unit tests cover the detector (including 2,000 random mixtures where a second scan must find nothing), the colour
+parser and the editor. API tests run every error path against a real Postgres. Browser tests start the app with
+`pnpm start`, then walk the golden path on a desktop and a phone, check that none of the sample's secrets appears in any
+request, pipe a log through the real CLI, and run WCAG AA checks.
+
+## Deploying
+
+The live site is one Vercel project with two services, set up in [`vercel.json`](vercel.json): `/api` and `/raw` go to
+the API, everything else to Next.js. The database is Neon Postgres. The variables are in [`.env.example`](.env.example).
+Each deploy runs the migrations, and a daily job empties expired pastes.
+
+## How AI tools were used
+
+- **Claude Code (Claude Opus 5.5)** wrote the application code, tests and documentation in this repository, working from
+  the specs here ([backend](BACKEND_SPEC.md), [frontend](FRONTEND_SPEC.md), [design](SITE.md)).
+- **Claude** also helped write those specs and made the design mock-ups and design system in [`docs`](docs).
+- **Cage4D** set the idea, scope and rules, chose and corrected the design direction (see Corrections in
+  [`SITE.md`](SITE.md)), and made the hosting decisions.
+
+Snipbin itself uses no AI: detection is plain, tested pattern matching.
+
+## Licence
+
+[MIT](LICENSE). The Geist fonts are under the SIL Open Font License.

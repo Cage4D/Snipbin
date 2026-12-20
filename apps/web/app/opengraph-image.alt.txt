@@ -1,0 +1,1 @@
+Share terminal logs without leaking secrets: a failing log before and after Snipbin removes three secrets
