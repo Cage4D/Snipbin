@@ -120,6 +120,7 @@ describe("problems", () => {
     ["nothing piped in", null, [], 2, "Usage"],
     ["an empty log", "\n", [], 1, "This log is empty."],
     ["a binary file", Buffer.from([0x89, 0x50, 0, 0, 1, 2]), [], 1, "This looks like a binary file, not a log."],
+    ["a binary file that starts with spaces", `${" ".repeat(1500)}\0binary`, [], 1, "This looks like a binary file, not a log."],
     ["a missing file", null, ["nope.log"], 1, "it doesn't exist"],
     ["a folder", null, ["."], 1, "it's a folder"],
     ["an unknown option", "x", ["--nope"], 2, "--help"],

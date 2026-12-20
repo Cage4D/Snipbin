@@ -1,7 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { countMarkers, redact } from "@snipbin/redact";
 import {
-  findLogProblem,
+  BINARY_PROBLEM,
+  EMPTY_PROBLEM,
   formatRemovals,
   isBinary,
   isEmptyLog,
@@ -46,7 +47,8 @@ async function share(io: Io): Promise<number> {
   }
 
   const log = (await readLog(io, options)).toString("utf8");
-  if (isEmptyLog(log) || isBinary(log)) throw new CliError(EXIT.input, findLogProblem(log.slice(0, 1000))?.message ?? "This looks like a binary file, not a log.");
+  const problem = isEmptyLog(log) ? EMPTY_PROBLEM : isBinary(log) ? BINARY_PROBLEM : null;
+  if (problem) throw new CliError(EXIT.input, problem.message);
 
   const rules = { knownValues: options.scanEnv ? secretEnvValues(io.env) : [], extraPatterns: options.also };
   // Clean the whole log before trimming it: a cut through a key would leave half of it unrecognisable.
