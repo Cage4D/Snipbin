@@ -117,8 +117,21 @@ refuses the log unless you ask it to mask the secret, encrypt the paste or send 
 ## What it doesn't do
 
 Pattern matching is a strong safety net, not a guarantee. Names, emails and internal hostnames are left in, and so is a
-random password with nothing next to it to give it away. [The benchmark](docs/redaction-benchmark.md) lists what is
-missed. In the composer, select anything else private and choose **Remove this too**.
+random password with nothing next to it to give it away. In the composer, select anything else private and choose
+**Remove this too**.
+
+We had Gemini test `snipbin` 0.2.0 on logs the rules had never seen:
+
+| Blind test of 0.2.0 | Score |
+|---|---|
+| Fake secrets caught, in 65 logs | 120 of 148 |
+| Harmless logs left alone | 61 of 65 |
+| Secrets caught in output from 5 real tools | 11 of 12 (two were never printed, so really 9 of 10) |
+| Environment variable values caught | 9 of 12 |
+
+Most misses were service keys without a name the rules know, passwords after a command option, passwords under 8
+characters, and values with nothing naming them. [The benchmark](docs/redaction-benchmark.md#blind-tests) lists every
+kind, with corrections to the score and the limits of the test.
 
 ## Tests
 
@@ -142,10 +155,9 @@ limit, because the address header could be made up.
 - **Claude Code (Claude Opus 5.5)** wrote the application code, tests and documentation in this repository, working from
   the specs here ([backend](BACKEND_SPEC.md), [frontend](FRONTEND_SPEC.md), [design](SITE.md)).
 - **Claude** also helped write those specs and made the design mock-ups and design system in [`docs`](docs).
-- **Gemini** audited the finished project and wrote 64 fake secrets and 45 harmless look-alikes in test logs the rules had
-  never seen. Version 1.0.0 of the rules caught 55 of the 64 and raised no false alarms. Each finding was then reproduced
-  before anything was changed. The rules have since been improved using those logs, so they no longer count as a blind
-  test.
+- **Gemini** audited the finished project and wrote the logs for two [blind tests](docs/redaction-benchmark.md#blind-tests).
+  Each audit finding was reproduced before anything was changed, and the second test's scores were checked with a separate
+  script.
 - **Cage4D** set the idea, scope and rules, directed the backend architecture as well as the frontend and design (see
   Corrections in [`SITE.md`](SITE.md)), and made the hosting decisions.
 

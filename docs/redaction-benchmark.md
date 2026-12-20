@@ -82,12 +82,55 @@ names the correct kind. When a name such as `TOKEN=` is the better clue, it may 
 | A secret split over two lines by the program | Yes | Turn off line wrapping in the program that prints it |
 | Names, emails and hostnames | Yes | Remove them by hand: they are private, but not secrets |
 
+## Blind tests
+
+The samples above were written together with the rules, so they can't show what the rules overlook. Gemini, another AI
+model, wrote two further sets of logs with fake secrets. The rules hadn't been adjusted to either set when it was scored.
+For the second set, the expected results were saved before the command was first run.
+
+| | First test | Second test |
+|---|---|---|
+| Version | `snipbin` 0.1.0, rules 1.0.0 | `snipbin` 0.2.0, rules 1.1.0 |
+| Fake secrets caught | 55 of 64 | **120 of 148**, in 65 logs |
+| Harmless logs left alone | 45 of 45 | **61 of 65** |
+| Secrets caught in output from real tools | 6 of 6 | **11 of 12**, in 5 logs |
+| Environment variable values caught | not scored | **9 of 12** |
+
+The rules were improved with the first set of logs, so they now catch all 64 of those. That is no longer a blind result.
+
+We ran the second set again with a separate script and got the same scores. Reading the output showed three places where
+the scores above are a little off:
+
+- One of the 28 misses was a private key that had been removed completely. Counting it gives 121 of 148.
+- Two of the 12 secrets in real tool output were never printed by the tool, so there was nothing to catch. Without them
+  it's 9 of 10.
+- One of the four false alarms changed nothing. The command only reported markers that were already in the log.
+
+What the second test missed:
+
+- **Values with nothing naming them:** 4, such as a password in a Python list or in a PHP stack trace.
+- **Passwords after a command option:** 4, from `mysql -p…`, `ldapsearch -w` and `jarsigner`. A `.netrc` file, which also
+  puts a space before the password, makes 5.
+- **Service keys with no name beside them, or one the rules don't know:** 8, from Slack (`xapp-`), Linear, Notion, Figma, Postman,
+  DigitalOcean, LaunchDarkly and Algolia.
+- **Passwords under 8 characters:** 4, one of them the value of an environment variable.
+- **Secrets split over two lines:** 2, a wrapped token and a YAML block.
+- **Other places:** an Azure signature in a URL, a Docker `auth` value, `ansible_ssh_pass`, a wallet seed phrase, a URL
+  whose username is an email address, and a Bearer token in JSON under the name `authHeader`.
+- **Environment variables named `SIGNING_KEY` and `ENCRYPTION_KEY`:** their values stayed in the log.
+
+It also removed harmless text from three logs: a password that was already `[MASKED]`, the header name in
+`API_KEY_HEADER=`, and settings such as `PASSWORD_ALGORITHM=argon2id`.
+
+The second test has limits too. Gemini had read the source of version 0.1.0 before it wrote these logs. The logs are short,
+and their mix of secrets was chosen for variety, so don't read the score as a catch rate for real logs.
+
 ## Speed
 
 Median of 7 runs on 1 MB of text, the largest log Snipbin accepts. Node 26.14.0, Intel(R) Core(TM) i7-10875H CPU @ 2.30GHz.
 
 | Log | Time |
 |---|---|
-| Ordinary coloured log | 138 ms |
-| A secret on every tenth line | 230 ms |
-| One 1 MB line | 26 ms |
+| Ordinary coloured log | 46 ms |
+| A secret on every tenth line | 95 ms |
+| One 1 MB line | 13 ms |

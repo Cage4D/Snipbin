@@ -2,7 +2,7 @@
  * Measures the detector: which secrets it catches, which harmless text it leaves alone, what it is
  * known to miss, and how fast it is. Writes docs/redaction-benchmark.md. Run: pnpm bench:redact
  */
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
 import { join } from "node:path";
 import { labelFor, redact, RULESET_VERSION, scan } from "@snipbin/redact";
@@ -122,6 +122,9 @@ const median = (text) => {
 };
 redact(ordinary); // warm up, so the first measurement doesn't include compiling
 
+// Written by hand, because these scores came from outside and can't be measured again here.
+const blindTests = readFileSync(join(import.meta.dirname, "blind-tests.md"), "utf8");
+
 const yes = (ok) => (ok ? "Yes" : "**No**");
 const report = `# Redaction benchmark
 
@@ -155,6 +158,7 @@ ${harmlessRows.map(([name, ok]) => `| ${name} | ${yes(ok)} |`).join("\n")}
 |---|---|---|
 ${knownMisses.map(([name, text, advice]) => `| ${name} | ${scan(text).length === 0 ? "Yes" : "No"} | ${advice} |`).join("\n")}
 
+${blindTests}
 ## Speed
 
 Median of 7 runs on 1 MB of text, the largest log Snipbin accepts. Node ${process.versions.node}, ${cpus()[0]?.model.trim()}.
