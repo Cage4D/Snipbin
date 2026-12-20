@@ -122,8 +122,8 @@ Each deploy runs the migrations, and a daily job empties expired pastes.
 - **Claude Code (Claude Opus 5.5)** wrote the application code, tests and documentation in this repository, working from
   the specs here ([backend](BACKEND_SPEC.md), [frontend](FRONTEND_SPEC.md), [design](SITE.md)).
 - **Claude** also helped write those specs and made the design mock-ups and design system in [`docs`](docs).
-- **Cage4D** set the idea, scope and rules, chose and corrected the design direction (see Corrections in
-  [`SITE.md`](SITE.md)), and made the hosting decisions.
+- **Cage4D** set the idea, scope and rules, directed the backend architecture as well as the frontend and design (see
+  Corrections in [`SITE.md`](SITE.md)), and made the hosting decisions.
 
 Snipbin itself uses no AI: detection is plain, tested pattern matching.
 
