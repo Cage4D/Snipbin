@@ -9,6 +9,9 @@ const singleLine = (max: number) =>
     .max(max)
     .refine((value) => !/\p{Cc}/u.test(value), "Must not contain control characters");
 
+/** Shown on the public receipt, so free text here would be a way past the secret check. */
+const CLIENT_VERSION = /^(?:web|snipbin-cli \d{1,4}\.\d{1,4}\.\d{1,4})$/;
+
 export const ExpiresIn = z.enum(["1h", "1d", "7d"]);
 export type ExpiresIn = z.infer<typeof ExpiresIn>;
 
@@ -26,7 +29,7 @@ export const CreatePasteInput = z.object({
   content: z.string(), // size and emptiness are checked separately, each with its own error code
   title: singleLine(MAX_TITLE_LENGTH).optional(),
   source: PasteSource,
-  clientVersion: singleLine(32).optional(),
+  clientVersion: z.string().regex(CLIENT_VERSION).optional(),
   expiresIn: ExpiresIn.default("1d"),
   redactions: z.array(RedactionSummary).max(50).default([]),
 });
