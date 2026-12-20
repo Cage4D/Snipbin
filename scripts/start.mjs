@@ -82,7 +82,9 @@ try {
   };
 
   await step("Building the shared packages", () => run(["build:packages"]));
-  await step("Building the API", () => run(["--filter", "@snipbin/api", "build"]));
+  await step("Building the API and the command", () =>
+    Promise.all([run(["--filter", "@snipbin/api", "build"]), run(["--filter", "snipbin", "build"])]),
+  );
   await step("Setting up the database", async () => {
     await run(["--filter", "@snipbin/api", "migrate"], env);
     await run(["--filter", "@snipbin/api", "seed"], env);
