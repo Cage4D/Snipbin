@@ -64,14 +64,30 @@ function statusOf(error: unknown): number | undefined {
   return typeof status === "number" ? status : undefined;
 }
 
+/** The driver's own names for a connection that failed, as opposed to a query that did. */
+const CONNECTION_PROBLEMS = new Set([
+  "DatabaseNotReachable",
+  "ConnectionClosed",
+  "SocketTimeout",
+  "TlsConnectionError",
+  "TooManyConnections",
+  "AuthenticationFailed",
+  "DatabaseAccessDenied",
+  "DatabaseDoesNotExist",
+]);
+
 function isDatabaseDown(error: unknown): boolean {
-  const code = String(field(error, "code") ?? "");
   const name = error instanceof Error ? error.constructor.name : "";
-  return (
-    name === "PrismaClientInitializationError" ||
-    // P1xxx: can't reach or authenticate with the database. P2024: no free connection in time.
-    /^(P1\d{3}|P2024|ECONNREFUSED|ECONNRESET|ENOTFOUND|ETIMEDOUT|EAI_AGAIN)$/.test(code)
-  );
+  if (name === "PrismaClientInitializationError") return true;
+  // P1xxx: can't reach or authenticate with the database. P2024: no free connection in time.
+  if (/^(P1\d{3}|P2024|ECONNREFUSED|ECONNRESET|ENOTFOUND|ETIMEDOUT|EAI_AGAIN)$/.test(String(field(error, "code")))) return true;
+  // $queryRaw reports every failure as P2010, so look at what the driver said underneath.
+  const cause = field(field(field(error, "meta"), "driverAdapterError"), "cause");
+  if (CONNECTION_PROBLEMS.has(String(field(cause, "kind")))) return true;
+  // Postgres error classes 08 (connection lost) and 57P (shutting down or starting up).
+  if (/^(08|57P)/.test(String(field(cause, "originalCode") ?? ""))) return true;
+  // A server that hangs up or never answers gives a plain error from the pg library, with no code.
+  return error instanceof Error && /^(Connection terminated|timeout exceeded when trying to connect)/.test(error.message);
 }
 
 function describe(error: unknown): string {

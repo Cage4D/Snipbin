@@ -1,10 +1,16 @@
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { redact, RULESET_VERSION } from "@snipbin/redact";
 import { CreatePasteResult, DemoPastes, PasteView, RulesView } from "@snipbin/shared";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { createServer, type AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { fake } from "../../../packages/redact/test/fake-secrets.js";
+import { startPostgres } from "../../../scripts/postgres.mjs";
 import { createApp } from "../src/app.factory.js";
 import { PrismaService } from "../src/database/prisma.service.js";
 import { CleanupService } from "../src/maintenance/cleanup.service.js";
@@ -230,11 +236,65 @@ describe("everything else", () => {
     expect((await api().get("/api/nope")).body.error.code).toBe("NOT_FOUND");
   });
 
-  it("says so when the database is down", async () => {
-    const error = Object.assign(new Error("connect failed"), { code: "ECONNREFUSED" });
-    vi.spyOn(app.get(PastesService), "demoPastes").mockRejectedValueOnce(error);
-    const response = await api().get("/api/demo-pastes");
-    expect([response.status, response.body.error.code]).toEqual([503, "UNAVAILABLE"]);
+  it("keeps our own query mistakes apart from an unreachable database", async () => {
+    vi.spyOn(app.get(PastesService), "demoPastes").mockImplementationOnce(() => prisma.$queryRaw`SELECT * FROM "NoSuchTable"`);
+    expect((await api().get("/api/demo-pastes")).status).toBe(500);
+  });
+});
+
+/** A database host can also accept the connection and then hang up, which looks different again. */
+it("says the database is down when it hangs up", async () => {
+  const hangsUp = createServer((socket) => socket.on("error", () => {}).once("data", () => socket.end()));
+  await new Promise<void>((resolve) => hangsUp.listen(0, "127.0.0.1", resolve));
+  vi.stubEnv("DATABASE_URL", `postgresql://nobody@127.0.0.1:${(hangsUp.address() as AddressInfo).port}/none`);
+  const own = await createApp();
+  try {
+    await own.init();
+    expect((await request(own.getHttpServer()).get("/api/health")).status).toBe(503);
+    expect((await request(own.getHttpServer()).get("/api/demo-pastes")).status).toBe(503);
+  } finally {
+    vi.unstubAllEnvs();
+    await own.close();
+    hangsUp.close();
+  }
+});
+
+/** Uses its own Postgres and really stops it: each kind of query reports a lost database differently. */
+describe("when the database goes down", () => {
+  let own: NestExpressApplication;
+  let pasteId: string;
+  const dataDir = mkdtempSync(join(tmpdir(), "snipbin-down-"));
+
+  beforeAll(async () => {
+    const database = await startPostgres({ dataDir, persistent: false });
+    vi.stubEnv("DATABASE_URL", database.url);
+    execFileSync("pnpm", ["exec", "prisma", "migrate", "deploy"], { cwd: join(import.meta.dirname, "..") });
+    own = await createApp();
+    await own.init();
+    const created = await request(own.getHttpServer()).post("/api/pastes").send({ content: "hello\n", source: "WEB" });
+    pasteId = created.body.id;
+    expect(created.status).toBe(201);
+    await database.stop();
+  });
+  afterAll(async () => {
+    vi.unstubAllEnvs();
+    await own.close();
+    rmSync(dataDir, { recursive: true, force: true });
+  });
+
+  // Twice: the first query finds its connection cut, later ones can't open a new one.
+  it.each([1, 2])("every endpoint says so (request %i)", async () => {
+    const down = request(own.getHttpServer());
+    const responses = {
+      create: await down.post("/api/pastes").send({ content: "hello\n", source: "WEB" }),
+      health: await down.get("/api/health"),
+      read: await down.get(`/api/pastes/${pasteId}`),
+      demos: await down.get("/api/demo-pastes"),
+    };
+    for (const [name, { status, body }] of Object.entries(responses)) {
+      expect([name, status, body.error?.code]).toEqual([name, 503, "UNAVAILABLE"]);
+    }
+    expect((await down.get(`/raw/${pasteId}`)).status).toBe(503);
   });
 });
 
