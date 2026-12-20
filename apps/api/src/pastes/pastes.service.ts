@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { labelFor, RULESET_VERSION, scan, stripAnsi } from "@snipbin/redact";
+import { RULESET_VERSION, scan, splitMarkers, stripAnsi, summarize } from "@snipbin/redact";
 import {
   byteLength,
   CreatePasteInput,
@@ -10,6 +10,7 @@ import {
   type CreatePasteResult,
   type PasteSummary,
   type PasteView,
+  type RedactionSummary,
   type ValidPasteInput,
 } from "@snipbin/shared";
 import { ApiException } from "../common/api-exception.js";
@@ -29,7 +30,7 @@ export class PastesService {
 
   async create(body: unknown): Promise<CreatePasteResult> {
     const input = this.validate(body);
-    this.refuseSecrets(input.content, input.title);
+    this.refuseSecrets(input);
 
     const deleteToken = newDeleteToken();
     const paste = await this.store(input, deleteToken, {
@@ -48,7 +49,7 @@ export class PastesService {
   /** Seeds go through the same checks as a real upload, so their receipts are real too. */
   async createDemo(body: unknown, createdAt: Date): Promise<void> {
     const input = this.validate(body);
-    this.refuseSecrets(input.content, input.title);
+    this.refuseSecrets(input);
     await this.store(input, newDeleteToken(), { isDemo: true, expiresAt: null, createdAt });
   }
 
@@ -99,12 +100,6 @@ export class PastesService {
         fields: fieldErrors(parsed.error.issues),
       });
     }
-    const unknownRule = parsed.data.redactions.find((item) => !labelFor(item.ruleId));
-    if (unknownRule) {
-      throw new ApiException(400, "VALIDATION", "Some fields in this request aren't valid.", {
-        fields: { redactions: ["Contains a rule this server doesn't know"] },
-      });
-    }
     // A lone surrogate has no UTF-8 form. Replace it now so the hash matches what is stored.
     const input = { ...parsed.data, content: parsed.data.content.toWellFormed() };
     const problem = findLogProblem(input.content);
@@ -113,14 +108,19 @@ export class PastesService {
   }
 
   /** The promise of the product: nothing that still looks like a secret is ever stored. */
-  private refuseSecrets(content: string, title: string | undefined): void {
+  private refuseSecrets({ content, title, source }: ValidPasteInput): void {
     const findings = [...scan(content), ...scan(title ?? "")];
     if (findings.length === 0) return;
     const labels = [...new Set(findings.map((finding) => finding.label))];
+    // The command has its own copy of the rules, so an old one can miss what the server now knows.
+    const advice =
+      source === "CLI"
+        ? "Run `npx snipbin@latest` to use the newest rules, or remove it and try again."
+        : "Remove it and try again.";
     throw new ApiException(
       422,
       "UNREDACTED_SECRET",
-      `Snipbin found something that still looks like a secret (${labels.join(", ")}), so it wasn't saved. Remove it and try again.`,
+      `Snipbin found something that still looks like a secret (${labels.join(", ")}), so it wasn't saved. ${advice}`,
       { ruleIds: [...new Set(findings.map((finding) => finding.ruleId))] },
     );
   }
@@ -138,8 +138,7 @@ export class PastesService {
       byteSize: byteLength(input.content),
       lineCount: countLines(input.content),
       sha256: sha256(input.content),
-      // Our own label, not the sender's, so the page can't be made to show arbitrary text.
-      redactions: input.redactions.map(({ ruleId, count }) => ({ ruleId, label: labelFor(ruleId)!, count })),
+      redactions: countMarkers(input.content, input.title),
       serverScanFindings: 0,
       serverScanRulesetVersion: RULESET_VERSION,
       deleteTokenHash: sha256(deleteToken),
@@ -186,6 +185,14 @@ function notFound(): ApiException {
 
 function hasPrismaCode(error: unknown, code: string): boolean {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === code;
+}
+
+/**
+ * What was removed, read from the markers that arrived. The request says this too, but anyone can
+ * post made-up numbers, and the page should only show what is really in the log.
+ */
+function countMarkers(content: string, title = ""): RedactionSummary[] {
+  return summarize([...splitMarkers(content), ...splitMarkers(title)].filter((part) => typeof part !== "string"));
 }
 
 /** Counts the way an editor does: a final line break ends the last line, it doesn't start another. */

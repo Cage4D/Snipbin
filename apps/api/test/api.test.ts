@@ -89,6 +89,16 @@ describe("creating a paste", () => {
     expect(await prisma.paste.count()).toBe(0);
   });
 
+  it("counts what was removed itself, whatever the request claims", async () => {
+    const { text } = redact(`TOKEN=${fake.github}\nagain ${fake.github}\n`);
+    const claim = { ruleId: "aws-access-key", label: "x", count: 50_000 };
+    const { body } = await create({ content: text, title: "with [REDACTED:jwt]", redactions: [claim, claim] });
+    expect(body.receipt.reportedRedactions).toEqual([
+      { ruleId: "github-token", label: "GitHub token", count: 2 },
+      { ruleId: "jwt", label: "JSON Web Token", count: 1 },
+    ]);
+  });
+
   it("says how big an oversized log is", async () => {
     const { body } = await create({ content: "a".repeat(2_400_000) });
     expect(body.error.message).toBe("This log is 2.4 MB. Snipbin accepts up to 1 MB.");
@@ -153,16 +163,6 @@ describe("rate limits", () => {
       expect(blocked.body.error.message).toMatch(/^You've created a lot of links in the last hour\. Try again in \d+ minutes\.$/);
     }));
 
-  it("counts views and serves plain text", async () => {
-    const { body } = await create({ content: "\u001b[31mred\u001b[0m <script>alert(1)</script>" });
-    await api().get(`/api/pastes/${body.id}`);
-    expect((await api().get(`/api/pastes/${body.id}`)).body.views).toBe(2);
-
-    const raw = await api().get(`/raw/${body.id}`);
-    expect(raw.text).toBe("red <script>alert(1)</script>");
-    expect(raw.headers["content-type"]).toBe("text/plain; charset=utf-8");
-    expect(raw.headers["x-content-type-options"]).toBe("nosniff");
-    expect((await api().get(`/raw/${body.id}?ansi=1`)).text).toContain("\u001b[31m");
   it("can't be reset by making up an address when there is no proxy", () =>
     withApp({ CREATE_LIMIT_PER_HOUR: "3" }, async (server) => {
       const send = (i: number) => post(server).set("X-Forwarded-For", `203.0.113.${i}`).set("X-Snipbin-Client-Ip", `203.0.113.${i}`);
@@ -195,6 +195,16 @@ describe("rate limits", () => {
 });
 
 describe("reading a paste", () => {
+  it("counts views and serves plain text", async () => {
+    const { body } = await create({ content: "\u001b[31mred\u001b[0m <script>alert(1)</script>" });
+    await api().get(`/api/pastes/${body.id}`);
+    expect((await api().get(`/api/pastes/${body.id}`)).body.views).toBe(2);
+
+    const raw = await api().get(`/raw/${body.id}`);
+    expect(raw.text).toBe("red <script>alert(1)</script>");
+    expect(raw.headers["content-type"]).toBe("text/plain; charset=utf-8");
+    expect(raw.headers["x-content-type-options"]).toBe("nosniff");
+    expect((await api().get(`/raw/${body.id}?ansi=1`)).text).toContain("\u001b[31m");
   });
 
   it.each(["nope", "AAAAAAAAAA", "%00%00", "..%2F..%2Fetc"])("answers 404 for %s", async (id) => {
