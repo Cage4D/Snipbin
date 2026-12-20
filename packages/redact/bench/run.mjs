@@ -136,6 +136,7 @@ built at runtime, so none is in this repository.
 
 These samples were written by hand to cover each format in the places it turns up in logs. They show what the rules
 do; they are not a random sample of real logs, so don't read the first number as a real-world catch rate.
+The [blind tests](#blind-tests) below are a better guide to what gets missed.
 
 ## Secrets
 
