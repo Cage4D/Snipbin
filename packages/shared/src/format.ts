@@ -12,6 +12,11 @@ export function pluralize(count: number, singular: string, plural = `${singular}
   return `${count.toLocaleString("en-US")} ${count === 1 ? singular : plural}`;
 }
 
+/** One line of plain text. Titles get pasted in with tabs and line breaks, which the server refuses. */
+export function toOneLine(text: string): string {
+  return text.replace(/\p{Cc}+/gu, " ").trim();
+}
+
 /** "AWS access key ×1, GitHub token ×2" */
 export function formatRemovals(items: { label: string; count: number }[]): string {
   return items.map((item) => `${item.label} ×${item.count}`).join(", ");

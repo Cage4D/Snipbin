@@ -9,6 +9,7 @@ import {
   keepEnd,
   MAX_TITLE_LENGTH,
   pluralize,
+  toOneLine,
 } from "@snipbin/shared";
 import { cleanLog } from "./clean.js";
 import { VERSION } from "./config.js";
@@ -55,7 +56,7 @@ async function share(io: Io): Promise<number> {
   const rules = { knownValues: options.scanEnv ? secretEnvValues(io.env) : [], extraPatterns: options.also };
   // Clean the whole log before trimming it: a cut through a key would leave half of it unrecognisable.
   const { text, isTrimmed, trimmedLines } = keepEnd(cleanLog(log, rules));
-  const title = cleanLog(cleanTitle(options), rules);
+  const title = cleanLog(toOneLine(options.title ?? ""), rules);
   const redactions = countMarkers(text, title);
 
   if (isTrimmed) {
@@ -96,9 +97,4 @@ async function readLog(io: Io, { file }: Options): Promise<Buffer> {
     const code = (error as NodeJS.ErrnoException).code ?? "";
     throw new CliError(EXIT.input, `Can't read ${file}: ${reasons[code] ?? "something went wrong"}.`);
   }
-}
-
-/** One line of plain text, so a pasted multi-line title isn't refused by the server. */
-function cleanTitle({ title = "" }: Options): string {
-  return title.replace(/\p{Cc}+/gu, " ").trim();
 }

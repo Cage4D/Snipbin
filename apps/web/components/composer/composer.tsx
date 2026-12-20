@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { marker, MANUAL_RULE, type Finding } from "@snipbin/redact";
 import {
+  BINARY_PROBLEM,
   CreatePasteResult,
   ExpiresIn,
   formatBytes,
@@ -12,6 +13,7 @@ import {
   MAX_TITLE_LENGTH,
   pluralize,
   tooLargeProblem,
+  toOneLine,
   type CreatePasteInput,
 } from "@snipbin/shared";
 import { Button } from "@/components/ui/button";
@@ -24,7 +26,7 @@ import { useLogCheck } from "@/lib/use-log-check";
 import { LogEditor, MAX_EDITABLE_LINES, type LogEditorHandle } from "./log-editor";
 
 const EXPIRY_LABELS: Record<ExpiresIn, string> = { "1h": "1 hour", "1d": "1 day", "7d": "7 days" };
-const BINARY_MESSAGE = "This looks like a binary file, not a log.";
+const TRIM_TIP = "Tip: share the end of the log, that’s where errors are.";
 /** Reading more than this would exhaust the memory of a small laptop. */
 const MAX_FILE_BYTES = 100_000_000;
 
@@ -48,7 +50,7 @@ export function Composer({ startWithSample }: { startWithSample: boolean }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const cleanTitle = title.trim();
+  const cleanTitle = toOneLine(title);
   const { result, failed, trim } = useLogCheck(log.source, cleanTitle);
   const isEmpty = log.source === "";
   const lineCount = useMemo(() => countLines(log.plain), [log.plain]);
@@ -87,14 +89,14 @@ export function Composer({ startWithSample }: { startWithSample: boolean }) {
   function insert(raw: string, start: number, end: number) {
     const bytes = new Blob([raw]).size;
     if (bytes > MAX_CONTENT_BYTES) return setRefused({ message: tooLargeMessage(bytes), oversized: new Blob([raw]) });
-    if (isBinary(raw)) return setRefused({ message: BINARY_MESSAGE });
+    if (isBinary(raw)) return setRefused({ message: BINARY_PROBLEM.message });
     update(replaceRange(log, start, end, raw));
   }
 
   async function openFile(file: File) {
     if (file.size > MAX_FILE_BYTES) return setRefused({ message: tooLargeProblem(file.size).message });
     // The start of a file is enough to tell whether it is text.
-    if (isBinary(await file.slice(0, 64_000).text())) return setRefused({ message: BINARY_MESSAGE });
+    if (isBinary(await file.slice(0, 64_000).text())) return setRefused({ message: BINARY_PROBLEM.message });
     if (file.size > MAX_CONTENT_BYTES) return setRefused({ message: tooLargeMessage(file.size), oversized: file });
     insert(await file.text(), 0, log.plain.length);
     if (title === "") setTitle(file.name.slice(0, MAX_TITLE_LENGTH));
@@ -275,7 +277,7 @@ export function Composer({ startWithSample }: { startWithSample: boolean }) {
 }
 
 function tooLargeMessage(bytes: number): string {
-  return `${tooLargeProblem(bytes).message} Tip: share the end of the log, that’s where errors are.`;
+  return `${tooLargeProblem(bytes).message} ${TRIM_TIP}`;
 }
 
 function countLines(text: string): number {
