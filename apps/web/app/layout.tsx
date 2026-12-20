@@ -13,7 +13,7 @@ import "@/styles/composer.css";
 import "@/styles/how.css";
 import "@/styles/motion.css";
 
-const title = "Snipbin — Share terminal logs without leaking secrets";
+const title = "Snipbin";
 const description =
   "Developers can share a failing terminal log as a link in one command, with secrets stripped on their own machine first, so pasting a CI log into Slack never leaks a key.";
 const domain = process.env.VERCEL_PROJECT_PRODUCTION_URL;

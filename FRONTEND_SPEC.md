@@ -192,7 +192,7 @@ Pitch, terms and labels used everywhere (also README and CLI output):
 - Breakpoints: ≥ 1024 px editor and preview side by side; < 1024 px preview stacks under the editor; < 640 px the footer bar is sticky at the bottom with **Create link** full width.
 - Log viewer scrolls horizontally when wrap is off; wrap defaults **on** below 640 px.
 - WCAG AA contrast for UI text; ANSI colours are adjusted for contrast against the chosen background (keep hue, raise lightness).
-- Tap targets ≥ 44 px. Every input has a visible label. Page `<title>`s: "Snipbin — Share terminal logs without leaking secrets", "New paste — Snipbin", "{title} — Snipbin".
+- Tap targets ≥ 44 px. Every input has a visible label. Page `<title>`s: "Snipbin", "New paste — Snipbin", "{title} — Snipbin".
 
 ## 10. Design direction
 
