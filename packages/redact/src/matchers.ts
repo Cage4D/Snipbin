@@ -31,6 +31,26 @@ export function pattern(
   };
 }
 
+/**
+ * Looks for `value` only in the rest of a line after `start`, e.g. for cookies after "Cookie:".
+ * Each line is searched once, however often `start` appears in it, so long lines stay fast.
+ */
+export function afterOnLine(start: RegExp, value: Matcher, end = /\n/g): Matcher {
+  const starts = new RegExp(start.source, "gi");
+  return (text) => {
+    const ranges: Range[] = [];
+    starts.lastIndex = 0;
+    for (let match = starts.exec(text); match; match = starts.exec(text)) {
+      const from = starts.lastIndex;
+      end.lastIndex = from;
+      const to = end.exec(text)?.index ?? text.length;
+      for (const range of value(text.slice(from, to))) ranges.push({ start: from + range.start, end: from + range.end });
+      starts.lastIndex = Math.max(from, to);
+    }
+    return ranges;
+  };
+}
+
 /** Removes everything a user's own pattern matches, whatever groups it has. */
 export function wholeMatch(regex: RegExp): Matcher {
   const compiled = new RegExp(regex.source, [...new Set([...regex.flags, "g"])].join(""));

@@ -31,6 +31,9 @@ const tokens = {
   "anthropic-key": [fake.anthropic],
   "google-api-key": [fake.google],
   "npm-token": [fake.npm],
+  "pypi-token": [fake.pypi],
+  "docker-token": [fake.docker],
+  "telegram-token": [fake.telegram],
   jwt: [fake.jwt],
 };
 /** These need something around them to be recognised, so each brings its own settings. */
@@ -38,6 +41,11 @@ const inContext = {
   "aws-secret-key": [fake.awsSecretKey, (s) => [`AWS_SECRET_ACCESS_KEY=${s}`, `aws_secret_access_key = ${s}`, `"SecretAccessKey": "${s}"`]],
   "slack-webhook": [fake.slackWebhookPath, (s) => [`POST https://hooks.slack.com/services/${s} 404`, `SLACK_URL="https://hooks.slack.com/services/${s}"`]],
   "private-key": [fake.privateKey(), (s) => [`key:\n${s}\ndone`, s.replaceAll("\n", "\r\n"), JSON.stringify({ key: s })]],
+  "discord-webhook": [fake.discordWebhookPath, (s) => [`POST https://discord.com/api/webhooks/${s} 429`, `WEBHOOK="https://discordapp.com/api/v10/webhooks/${s}"`]],
+  "azure-key": [fake.azure, (s) => [`AccountName=acme;AccountKey=${s};EndpointSuffix=core.windows.net`]],
+  "auth-header": [fake.bearer, (s) => [`> Authorization: Bearer ${s}`, `{"authorization":"Bearer ${s}"}`, `Authorization: token ${s}`]],
+  "session-cookie": [fake.session, (s) => [`> Cookie: theme=dark; session_id=${s}; lang=en`, `< set-cookie: connect.sid=${s}; Path=/; HttpOnly`]],
+  "curl-password": [fake.password, (s) => [`+ curl -fsS -u ci:${s} https://repo.acme.dev/x`, `curl --user 'ci:${s}' https://repo.acme.dev/x`]],
   "database-password": [fake.password, (s) => ["postgres", "mysql", "mongodb+srv", "redis", "amqp"].map((scheme) => databaseUrl(s, scheme))],
   "url-password": [fake.password, (s) => [`https://ci:${s}@registry.acme.dev/v2/`, `cloning https://bot:${s}@git.acme.dev/shop.git`]],
   "assignment-secret": [fake.password, (s) => [`DB_PASSWORD=${s}`, `"client_secret": "${s}"`, `apiKey: '${s}'`, `export ACME_TOKEN="${s}"`, `--password=${s}`]],
@@ -61,12 +69,21 @@ const harmless = {
   "AI usage count": "input_tokens: 128394756",
   "Source code": "const token = process.env.GITHUB_TOKEN",
   "Path to a secret file": "DB_PASSWORD_FILE=/run/secrets/db_password",
+  "Sentence about a header": "Authorization: Basic authentication required",
+  "Request trace id": "traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "Ordinary cookie": "Cookie: theme=dark; session=none; consent=2026-12-20T10:00:00Z",
+  "curl with variables": "curl -u $CI_USER:$CI_PASSWORD https://repo.acme.dev/x",
+  "Container user": "docker run -u 1000:1000 node:24",
+  "Long package name": "pypi-some-long-package-name-with-many-words-in-it-and-then-more-words",
+  "Windows path in JSON": String.raw`"tokenCache": "C:\\Users\\ada\\token.cache"`,
   "Password already hidden": "postgres://app:***@db:5432/shop",
 };
 
 const knownMisses = [
   ["A random value with nothing naming it", `using ${fake.password}`, "Remove it by hand in the composer, or pipe from a terminal where the value is in an environment variable"],
   ["A password under 8 characters", `DB_PASSWORD=${["hun", "ter2"].join("")}`, "`--also 'hunter\\d'`"],
+  ["A password after a space, in a command other than curl", `mysqldump --password ${fake.password} shop`, "Remove it by hand, or pipe from a terminal where the value is in an environment variable"],
+  ["A session id outside a Cookie header", `session_id=${fake.session.replace("%3A", "")} started`, "`--also 'session_id=\\S+'`"],
   ["A secret split over two lines by the program", `${fake.github.slice(0, 20)}\n${fake.github.slice(20)}`, "Turn off line wrapping in the program that prints it"],
   ["Names, emails and hostnames", "customer ada@example.com on db-1.acme.internal", "Remove them by hand: they are private, but not secrets"],
 ];

@@ -4,6 +4,8 @@ import { databaseUrl, fake } from "./fake-secrets.js";
 
 const ids = (text: string) => scan(text).map((finding) => finding.ruleId);
 
+const curlLogin = `ci:${fake.password}`;
+
 describe("catches", () => {
   const cases: [ruleId: string, log: string, secret: string][] = [
     ["aws-access-key", `AWS_ACCESS_KEY_ID=${fake.awsAccessKey}`, fake.awsAccessKey],
@@ -20,6 +22,18 @@ describe("catches", () => {
     ["google-api-key", `?key=${fake.google}&q=1`, fake.google],
     ["npm-token", `//registry.npmjs.org/:_authToken=${fake.npm}`, fake.npm],
     ["jwt", `Authorization: Bearer ${fake.jwt}`, fake.jwt],
+    ["pypi-token", `twine upload --username __token__ --password ${fake.pypi} dist/*`, fake.pypi],
+    ["docker-token", `docker login -p ${fake.docker} docker.io`, fake.docker],
+    ["discord-webhook", `POST https://discord.com/api/webhooks/${fake.discordWebhookPath} 429`, fake.discordWebhookPath],
+    ["discord-webhook", `https://ptb.discordapp.com/api/v10/webhooks/${fake.discordWebhookPath}?wait=true`, fake.discordWebhookPath],
+    ["telegram-token", `POST https://api.telegram.org/bot${fake.telegram}/sendMessage`, fake.telegram],
+    ["telegram-token", `polling as ${fake.telegram}`, fake.telegram],
+    ["azure-key", `AccountName=acme;AccountKey=${fake.azure};EndpointSuffix=core.windows.net`, fake.azure],
+    ["session-cookie", `> Cookie: theme=dark; connect.sid=${fake.session}; lang=en`, fake.session],
+    ["session-cookie", `< set-cookie: session_id=${fake.session}; Path=/; HttpOnly`, fake.session],
+    ["session-cookie", `{"cookie":"PHPSESSID=${fake.session}"}`, fake.session],
+    ["curl-password", `+ curl -fsS -u ${curlLogin} https://repo.acme.dev/x`, fake.password],
+    ["curl-password", `curl --user '${curlLogin}' -o out https://repo.acme.dev/x`, fake.password],
     ["auth-header", `> Authorization: Bearer ${fake.bearer}\r`, fake.bearer],
     ["auth-header", `* [HTTP/2] [1] [authorization: Basic ${fake.basic}]`, fake.basic],
     ["auth-header", `{"Proxy-Authorization":"Basic ${fake.basic}"}`, fake.basic],
@@ -31,6 +45,7 @@ describe("catches", () => {
     ["database-password", `DATABASE_URL=${databaseUrl()}`, fake.password],
     ["database-password", databaseUrl("p@ss/w0rd", "mysql"), "p@ss/w0rd"],
     ["database-password", `redis://:${fake.password}@cache:6379 refused`, fake.password],
+    ["database-password", databaseUrl("password"), "password"],
     ["url-password", `GET https://ci:${fake.password}@registry.acme.dev/v2/`, fake.password],
     ["assignment-secret", `DB_PASSWORD=${fake.password}`, fake.password],
     ["assignment-secret", `{"client_secret": "${fake.password} x"}`, `${fake.password} x`],
@@ -115,6 +130,25 @@ describe("leaves harmless text alone", () => {
     "Authorization: Bearer YOUR_ACCESS_TOKEN",
     "Authorization: Bearer undefined",
     "Authorization: Basic ****",
+    "pypi-some-long-package-name-with-many-words-in-it-and-then-more-words",
+    "dckr_pat_example",
+    "GET https://discord.com/api/webhooks/123456789012345678 404",
+    "https://discord.com/channels/123456789012345678/987654321098765432",
+    "1734567890:9fceb02d0ae598e95dc970b74767f19372d",
+    "12345678:build-step-that-has-a-long-slug-aa",
+    "AccountName=acme;AccountKey=<your key>;EndpointSuffix=core.windows.net",
+    "Cookie: theme=dark; session=none; consent=2026-12-20T10:00:00Z",
+    "set-cookie: session_id=deleted; Max-Age=0",
+    "Cookie: session_id=$SESSION_ID_FROM_LOGIN",
+    "session_id=3f2504e0-4f89-41d3-9a0c-0305e82c3301 started",
+    "Cookie: _session_theme=dark-high-contrast-mode",
+    "curl -u $CI_USER:$CI_PASSWORD https://repo.acme.dev/x",
+    'curl -u "${CI_USER}:${CI_PASSWORD}" https://repo.acme.dev/x',
+    "curl -u username:password https://repo.acme.dev/x",
+    "curl -u ci:*** https://repo.acme.dev/x",
+    "curl -sS https://get.acme.dev/install.sh | docker run -u 1000:1000 -i alpine",
+    "curl -s http://localhost:8080/health --user-agent probe:healthcheck1",
+    "docker run -u 1000:1000 node:24",
     "Authorization: Digest username=ada, realm=acme",
     "the Authorization header: bearer format is wrong",
     "eyJust a word.then.another",
@@ -196,7 +230,7 @@ it("leaves nothing behind for a second scan (2,000 random mixtures)", () => {
   const next = (max: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % max;
   const pieces = [
     ...Object.values(fake).map((value) => (typeof value === "function" ? value() : value)),
-    databaseUrl(), "TOKEN=", "password: ", "://", ":", "@", "\"", " ", "\n", "\u001b[31m", "\u001b[0m", "\u001b]8;;", "eyJ",
+    databaseUrl(), "TOKEN=", "password: ", "cookie: sid=", "curl -u ci:", "authorization: basic ", "bot", "AccountKey=", ";", "://", ":", "@", "\"", " ", "\n", "\u001b[31m", "\u001b[0m", "\u001b]8;;", "eyJ",
     "aws_secret_access_key=", ["-----BEG", "IN RSA PRIVATE KEY-----"].join(""), "[REDACTED:jwt]", "https://a:", "abc123XY", "\\n", "=",
   ];
   for (let run = 0; run < 2000; run++) {
@@ -208,7 +242,7 @@ it("leaves nothing behind for a second scan (2,000 random mixtures)", () => {
 
 describe("speed on a 1 MB line of near-matches", () => {
   const nearMatches = [
-    "a", "a ", "eyJ", " eyJaaaaaaaaaaaa.", "ghp_", "AKIA", "token", "password=", "secret: \"", "secret: \"\\", "secret: \"\\\\", "token=\\", "authorization: bearer ", "authorization: basic a1", "a://", "x://u:", "postgres://a:b",
+    "a", "a ", "eyJ", " eyJaaaaaaaaaaaa.", "ghp_", "AKIA", "token", "password=", "secret: \"", "secret: \"\\", "secret: \"\\\\", "token=\\", "authorization: bearer ", "pypi-", "dckr_pat_", "discord.com/api/webhooks/1", "12345678:", "1", "AccountKey=", "cookie: sid=", "cookie: ", "sid=", "curl ", "curl -u a:", " -u a", "authorization: basic a1", "a://", "x://u:", "postgres://a:b",
     ["-----BEG", "IN PRIVATE KEY-----"].join(""), ["-----BEG", "IN PRIVATE KEY-----\n"].join("") + "A".repeat(64) + "\n", "sk-", "hooks.slack.com/services/", "glpat-", "\u001b[", "\u001b[31ma", "aws_secret", "[REDACTED:",
     // Text where each removal exposes the next match.
     fake.openai, `x${fake.jwt}`, `a://b:${fake.password}@`, `postgres://a:b@`, `TOKEN=${fake.password}`, `TOKEN=${fake.password};`, "a:b@c://",

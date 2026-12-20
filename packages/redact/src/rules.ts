@@ -1,5 +1,5 @@
 import { isBasicCredentials, isJwt, isPlaceholder, isSecretAssignment, looksOpaque, looksRandom } from "./checks.js";
-import { pattern, privateKeyBlocks, type Matcher } from "./matchers.js";
+import { afterOnLine, pattern, privateKeyBlocks, type Matcher } from "./matchers.js";
 
 /** Bump whenever a rule changes. The API stores the version used to re-check each paste. */
 export const RULESET_VERSION = "1.1.0";
@@ -113,6 +113,36 @@ export const MATCHING_RULES: readonly Rule[] = [
     match: pattern(/npm_[A-Za-z0-9]{36,}/),
   },
   {
+    id: "pypi-token",
+    label: "PyPI token",
+    description: "Tokens starting pypi- with a long random part",
+    match: pattern(/(?<![\w-])pypi-[\w-]{40,}/, (match) => looksRandom(match[0])),
+  },
+  {
+    id: "docker-token",
+    label: "Docker Hub token",
+    description: "Tokens starting dckr_pat_ or dckr_oat_",
+    match: pattern(/dckr_[po]at_[\w-]{20,}/),
+  },
+  {
+    id: "discord-webhook",
+    label: "Discord webhook URL",
+    description: "The private part of a discord.com/api/webhooks address",
+    match: pattern(/discord(?:app)?\.com\/api\/(?:v\d{1,2}\/)?webhooks\/(?<value>\d{15,21}\/[\w-]{30,})/),
+  },
+  {
+    id: "telegram-token",
+    label: "Telegram bot token",
+    description: "A bot number, a colon and 35 random characters",
+    match: pattern(/(?<![A-Za-z0-9])(?:bot)?(?<value>\d{8,10}:[\w-]{35})(?![\w-])/, (match) => looksRandom(match[0])),
+  },
+  {
+    id: "azure-key",
+    label: "Azure storage key",
+    description: "The AccountKey in an Azure storage connection string",
+    match: pattern(/AccountKey=(?<value>[A-Za-z0-9+/]{40,}={0,2})/i),
+  },
+  {
     id: "jwt",
     label: "JSON Web Token",
     description: "Three-part signed tokens whose first part decodes to a JSON header",
@@ -128,6 +158,32 @@ export const MATCHING_RULES: readonly Rule[] = [
         const value = match.groups?.value ?? "";
         return isBasicCredentials(value) || (value.length >= 12 && looksOpaque(value));
       },
+    ),
+  },
+  {
+    id: "session-cookie",
+    label: "Session cookie",
+    description: "Random values of session and login cookies in Cookie and Set-Cookie headers",
+    match: afterOnLine(
+      /\bcookie[\\"']{0,3}[ \t]{0,3}[:=]/,
+      pattern(
+        /(?<![\w.-])[\w.-]{0,40}(?:sess(?:ion)?(?:[_-]?id)?|sid|auth|token)=(?<value>[^\s;,"'\\]{16,})/i,
+        (match) => looksOpaque(match.groups?.value ?? ""),
+      ),
+    ),
+  },
+  {
+    id: "curl-password",
+    label: "Password in a curl command",
+    description: "The password part of curl -u user:password",
+    match: afterOnLine(
+      /\bcurl\s/,
+      pattern(
+        /(?<!\S)(?:-[a-z]{0,10}u|--user)[ =]?["']?[^\s:"'@/]{1,100}:(?<value>[^\s"']{1,})/i,
+        // Usage examples say `-u username:password`.
+        (match) => isRealPassword(match) && match.groups?.value !== "password",
+      ),
+      / \| |\n/g, // the next command in a pipe has options of its own
     ),
   },
   {
