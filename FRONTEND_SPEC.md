@@ -67,7 +67,7 @@ Header on every page: logo/wordmark "Snipbin" (links to `/`), **New paste** butt
 - **Paste your own**: `/` → **Paste a log** → `/new` empty → paste or drop a `.log`/`.txt` file → preview → **Create link**.
 - **Open a demo paste**: `/` → click a demo card → `/p/[id]` (Demo badge, never expires).
 - **Remove something Snipbin missed (P1)**: in the composer, select text → **Remove this too** → it becomes a `manual` marker.
-- **Delete a paste (P1)**: right after creating, the success banner offers **Delete link**; the delete token is kept in `sessionStorage` for that paste only.
+- **Delete a paste (P1)**: right after creating, the success banner offers **Delete link**; the delete token is kept in `sessionStorage` for that paste only. After a refresh the banner is gone, so **Delete link** moves next to **Download .txt**, in that tab only.
 - **From the terminal**: copy the one-liner → run it → open the printed link → same paste page with "Removed in: your terminal".
 
 ## 5. Screens
