@@ -3,7 +3,7 @@ import { formatRemovals, pluralize } from "@snipbin/shared";
 import { CopyButton } from "./copy-button";
 import { Pill } from "./pill";
 
-/** What the server says it received. The proof behind the product's promise, shown on every paste. */
+/** What the server says it received. Shown on every paste. */
 export function Receipt({ receipt, lineCount }: { receipt: PasteView["receipt"]; lineCount?: number }) {
   const { receivedBytes, sha256, serverScanFindings, rulesetVersion, redactedOn, clientVersion, reportedRedactions } = receipt;
   const result = pluralize(serverScanFindings, "secret");

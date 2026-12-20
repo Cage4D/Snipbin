@@ -22,7 +22,7 @@ const receiptFields = [
   ["Received", "The size of exactly what reached our server, in bytes."],
   ["SHA-256", "The fingerprint of those same bytes, so you can compare them with your own copy."],
   ["Server re-check", "What our server found when it ran the same rules again. Anything above zero is refused and never saved."],
-  ["Removed before upload", "What the sender’s machine says it removed. Only the kind and the count are sent, never the secret."],
+  ["Removed before upload", "The kinds of secret that were taken out, counted by our server from the markers left in the log."],
 ];
 
 const commands: [command: string, meaning: string][] = [
@@ -39,8 +39,8 @@ export default function HowItWorksPage() {
       <div className="app-wrap how-intro">
         <h1 className="t-display-64" data-reveal="h1">How it works</h1>
         <p className="t-lead" data-follow="hero">
-          Other paste sites hide secrets after your log has arrived. Snipbin removes them before it leaves your machine,
-          then shows you what the server got so you can check.
+          Snipbin removes the secrets it recognises before your log leaves your machine, then shows you what the server
+          got so you can check.
         </p>
         <ButtonLink href={SAMPLE_PATH} variant="primary">Try it with a sample log</ButtonLink>
       </div>
@@ -70,6 +70,12 @@ export default function HowItWorksPage() {
             <div key={term}><dt>{term}</dt><dd>{meaning}</dd></div>
           ))}
         </dl>
+        <h3 className="t-heading-20">What the receipt can’t tell you</h3>
+        <p className="t-body">
+          “0 secrets found” comes from the same rules that cleaned the log, so a secret the rules miss is missed twice.
+          The receipt shows what our server received. It can’t show that the log is free of secrets, so read the log
+          before you share it.
+        </p>
         <h3 className="t-heading-20">Check the fingerprint yourself</h3>
         <p className="t-body">
           The raw link with <code>?ansi=1</code> returns the exact bytes we stored. Hash them and compare with the
