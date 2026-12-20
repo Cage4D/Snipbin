@@ -37,6 +37,24 @@ describe("catches", () => {
     expect(result.text).toBe(log.replace(secret, `[REDACTED:${ruleId}]`));
   });
 
+  it.each([
+    ["a quote in JSON", (s: string) => JSON.stringify({ password: s }), 'Kx81"pr0d-Zq47'],
+    ["a quote near the start", (s: string) => JSON.stringify({ password: s }), 'Kx"81pr0dZq47'],
+    ["a backslash in JSON", (s: string) => JSON.stringify({ password: s }), "Kx\\81pr0dZq47"],
+    ["a quote in JSON inside JSON", (s: string) => JSON.stringify({ env: JSON.stringify({ password: s }) }), 'Kx81"pr0d\\Zq47'],
+    ["an escaped single quote", (s: string) => `password: '${s.replaceAll("'", "\\'")}'`, "Kx81'pr0d-Zq47"],
+    ["a backslash without quotes", (s: string) => `DB_PASSWORD=${s}`, "Kx81pr0d\\Zq47vB"],
+    ["600 characters", (s: string) => `SERVICE_TOKEN=${s}`, "Kx81pr0dZq47".repeat(50)],
+  ])("removes all of a password with %s", (_, print, password) => {
+    const { text, findings } = redact(print(password));
+    expect(text).toBe(print("SECRET").replace("SECRET", "[REDACTED:assignment-secret]"));
+    expect(findings).toHaveLength(1);
+  });
+  it("stops at the closing quote", () => {
+    const log = `{\\"password\\":\\"${fake.password}\\",\\"user\\":\\"ada\\"} {"token": "${fake.password}", "n": "\\""}`;
+    expect(redact(log).text).toBe(log.replaceAll(fake.password, "[REDACTED:assignment-secret]"));
+  });
+
   it("names every rule it can report", () => {
     const covered = new Set(cases.map(([ruleId]) => ruleId));
     const optional = ["known-value", "custom", "manual"];
@@ -78,6 +96,8 @@ describe("leaves harmless text alone", () => {
     "token = getTokenFromRequest(req)",
     "DB_PASSWORD_FILE=/run/secrets/db_password",
     "TOKEN_URL=https://auth.acme.dev/oauth/token",
+    String.raw`"tokenCache": "C:\\Users\\ada\\token.cache"`,
+    String.raw`TOKEN_CACHE=C:\Users\ada\token.cache`,
     "postgres://app:${DB_PASSWORD}@db:5432/shop",
     "postgres://app:***@db:5432/shop",
     "class sk-fading-circle-loading-indicator",
@@ -172,7 +192,7 @@ it("leaves nothing behind for a second scan (2,000 random mixtures)", () => {
 
 describe("speed on a 1 MB line of near-matches", () => {
   const nearMatches = [
-    "a", "a ", "eyJ", " eyJaaaaaaaaaaaa.", "ghp_", "AKIA", "token", "password=", "secret: \"", "a://", "x://u:", "postgres://a:b",
+    "a", "a ", "eyJ", " eyJaaaaaaaaaaaa.", "ghp_", "AKIA", "token", "password=", "secret: \"", "secret: \"\\", "secret: \"\\\\", "token=\\", "a://", "x://u:", "postgres://a:b",
     ["-----BEG", "IN PRIVATE KEY-----"].join(""), ["-----BEG", "IN PRIVATE KEY-----\n"].join("") + "A".repeat(64) + "\n", "sk-", "hooks.slack.com/services/", "glpat-", "\u001b[", "\u001b[31ma", "aws_secret", "[REDACTED:",
     // Text where each removal exposes the next match.
     fake.openai, `x${fake.jwt}`, `a://b:${fake.password}@`, `postgres://a:b@`, `TOKEN=${fake.password}`, `TOKEN=${fake.password};`, "a:b@c://",

@@ -2,7 +2,7 @@ import { isJwt, isPlaceholder, isSecretAssignment, looksRandom } from "./checks.
 import { pattern, privateKeyBlocks, type Matcher } from "./matchers.js";
 
 /** Bump whenever a rule changes. The API stores the version used to re-check each paste. */
-export const RULESET_VERSION = "1.0.0";
+export const RULESET_VERSION = "1.1.0";
 
 export interface RuleInfo {
   id: string;
@@ -18,6 +18,21 @@ interface Rule extends RuleInfo {
 const DATABASE_SCHEMES = "postgres(?:ql)?|mysql2?|mariadb|mongodb|rediss?|amqps?|mssql|sqlserver|cockroachdb|clickhouse";
 
 const isRealPassword = (match: RegExpExecArray) => !isPlaceholder(match.groups?.value ?? "");
+
+/**
+ * What can follow NAME=. Each form takes escaped characters along with the rest: stopping at the
+ * first backslash would leave the second half of a password like `ab\"cd` in the log.
+ */
+const ASSIGNED_VALUE = [
+  // Inside JSON that is itself in a string, quotes are written \" and an escaped quote is \\\".
+  String.raw`\\"(?<nested>(?:[^"\n\\]|\\\\\\"|\\[^"\n]){1,5000})`,
+  String.raw`"(?<double>(?:[^"\n\\]|\\[^\n]){1,5000})`,
+  String.raw`\\?'(?<single>(?:[^'\n\\]|\\[^\n]){1,5000})`,
+  // Without quotes, \n, \r and \t are line breaks and tabs of a printed string, so they end the value.
+  String.raw`(?<bare>(?:[^\s"'\x60,;\\]|\\\\|\\(?![\\nrt"'])){1,5000})`,
+].join("|");
+
+const withoutEscapes = (value: string) => value.replace(/\\(.)/g, "$1");
 
 /**
  * Most specific first: when two rules match exactly the same text, the earlier one names it.
@@ -128,13 +143,17 @@ export const MATCHING_RULES: readonly Rule[] = [
     description:
       "Random-looking values given to names containing PASSWORD, SECRET, TOKEN, API_KEY, PRIVATE_KEY or CREDENTIAL",
     match: pattern(
-      /(?:passw(?:or)?d|secret|token|api[_-]?key|private[_-]?key|credential)(?<nameEnd>[\w.-]{0,40})\\?["']?[ \t]{0,3}(?<separator>=>|[=:])[ \t]{0,3}(?:\\?"(?<double>[^"\n\\]{1,500})|\\?'(?<single>[^'\n\\]{1,500})|(?<bare>[^\s"'`,;\\]{1,500}))/i,
+      new RegExp(
+        String.raw`(?:passw(?:or)?d|secret|token|api[_-]?key|private[_-]?key|credential)(?<nameEnd>[\w.-]{0,40})\\?["']?[ \t]{0,3}(?<separator>=>|[=:])[ \t]{0,3}(?:${ASSIGNED_VALUE})`,
+        "i",
+      ),
       (match) => {
-        const { nameEnd = "", separator = "", double, single, bare } = match.groups ?? {};
-        const quoted = double ?? single;
-        return isSecretAssignment({ nameEnd, separator, quoted: quoted !== undefined, value: quoted ?? bare ?? "" });
+        const { nameEnd = "", separator = "", bare = "", ...quotes } = match.groups ?? {};
+        const quoted = quotes.nested ?? quotes.double ?? quotes.single;
+        const value = quoted === undefined ? bare : withoutEscapes(quoted);
+        return isSecretAssignment({ nameEnd, separator, quoted: quoted !== undefined, value });
       },
-      ["double", "single", "bare"],
+      ["nested", "double", "single", "bare"],
     ),
   },
 ];
