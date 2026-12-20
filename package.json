@@ -1,0 +1,33 @@
+{
+  "name": "snipbin-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.3.4",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "start": "node scripts/start.mjs",
+    "dev": "node scripts/start.mjs --dev",
+    "build:packages": "pnpm --filter @snipbin/shared --filter @snipbin/redact build",
+    "build": "pnpm -r build",
+    "test": "pnpm build:packages && pnpm --filter @snipbin/api generate && vitest run",
+    "test:e2e": "playwright test",
+    "typecheck": "pnpm build:packages && pnpm --filter @snipbin/api generate && pnpm -r typecheck",
+    "lint": "eslint .",
+    "db:migrate": "node scripts/db.mjs migrate",
+    "db:seed": "node scripts/db.mjs seed",
+    "bench:redact": "pnpm build:packages && pnpm --filter @snipbin/redact bench"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "embedded-postgres": "18.7.0-beta.19",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  }
+}

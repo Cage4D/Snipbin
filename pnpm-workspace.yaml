@@ -1,0 +1,19 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Makes `pnpm start` the only command a fresh clone needs: missing dependencies are installed first.
+verifyDepsBeforeRun: install
+
+# Packages allowed to run install scripts. Postgres needs it to restore its library links.
+allowBuilds:
+  "@embedded-postgres/darwin-arm64": true
+  "@embedded-postgres/darwin-x64": true
+  "@embedded-postgres/linux-arm64": true
+  "@embedded-postgres/linux-x64": true
+  "@embedded-postgres/windows-x64": true
+  "@prisma/engines": true
+  prisma: false # only prints a Node version notice
+  "@swc/core": false
+  esbuild: true
+  sharp: false
