@@ -53,8 +53,8 @@ describe("catches", () => {
     ["figma-token", `FIGMA_PAT=${fake.figma}`, fake.figma],
     ["postman-key", `Using ${fake.postman} for collection run`, fake.postman],
     ["digitalocean-token", `Provider cred: ${fake.digitalOcean}`, fake.digitalOcean],
-    ["azure-signature", `https://acme.blob.core.windows.net/x?sv=2024-11-04&sp=r&sig=${fake.azureSignature}`, fake.azureSignature],
-    ["azure-signature", `"x?sp=r\\u0026sig=${fake.azureSignature}\\u0026se=1"`, fake.azureSignature],
+    ["azure-signature", `https://acme.blob.core.windows.net/x?sv=2024-11-04&sp=r&sig=${fake.azureSignature}&se=1`, fake.azureSignature],
+    ["azure-signature", `"x?sv=1\\u0026sig=${fake.azureSignature}\\u0026se=1"`, fake.azureSignature],
     ["docker-login", `"ghcr.io": { "auth": "${fake.basic}" }`, fake.basic],
     ["netrc-password", `machine git.acme.dev login ci password ${fake.password}`, fake.password],
     ["netrc-password", `machine git.acme.dev\n  login ci\n  password ${fake.password}\nok`, fake.password],
@@ -68,6 +68,10 @@ describe("catches", () => {
     ["assignment-secret", `LAUNCHDARKLY_SDK_KEY=${fake.launchDarkly}`, fake.launchDarkly],
     ["assignment-secret", `-e ansible_ssh_pass=${fake.password} site.yml`, fake.password],
     ["assignment-secret", `DB_PASS=${fake.password}`, fake.password],
+    ["assignment-secret", `vault_pass: '${fake.password}'`, fake.password],
+    ["seed-phrase", `WALLET_MNEMONIC="${fake.seedPhrase}"`, fake.seedPhrase],
+    ["seed-phrase", `SEED_PHRASE=${fake.seedPhrase}\nnext line`, fake.seedPhrase],
+    ["seed-phrase", `{"seedPhrase":"${fake.seedPhrase} ${fake.seedPhrase}"}`, `${fake.seedPhrase} ${fake.seedPhrase}`],
     ["assignment-secret", `DB_PASSWORD=${fake.password}`, fake.password],
     ["assignment-secret", `{"client_secret": "${fake.password} x"}`, `${fake.password} x`],
     ["assignment-secret", `  apiKey: '${fake.password}',`, fake.password],
@@ -187,8 +191,6 @@ describe("leaves harmless text alone", () => {
     "postgres://app@db.acme.dev:5432/shop@v2",
     "cloning ssh://git@git.acme.dev:2222/shop.git",
     "http://ada@git.acme.dev:8080@mirror",
-    "https://acme.dev/x?sig=<signature>&se=1",
-    `https://acme.dev/x?sig=${"x".repeat(44)}`,
     '"auth": "required"',
     '"auth": "basicAuthentication"',
     '"error": "Bearer token-based authentication required"',
@@ -200,6 +202,20 @@ describe("leaves harmless text alone", () => {
     "ENCRYPTION_KEY=${ENCRYPTION_KEY}",
     "tests_passed: 1284 of 1301",
     "lin_api_example",
+    "CACHE_KEY=node-modules-Kx81pr0dZq47",
+    "PRIMARY_KEY=order_Kx81pr0dZq47",
+    "PUBLIC_KEY=Kx81pr0dZq47Kx81pr0dZq47",
+    "SORT_KEY=ORDER#2026-12-20#Kx81",
+    "SIGNING_KEY_FINGERPRINT=Kx:81:pr:0d:Zq:47",
+    "signing_key_count=128394756",
+    "opt_pass=loop-vectorize",
+    "first_pass: completed-with-warnings",
+    "tests_pass=true",
+    "BYPASS=Kx81pr0dZq47",
+    "mnemonic: the short name that stands for one machine instruction in assembly code",
+    "MNEMONIC=<twelve words>",
+    'SEED_PHRASE="correct horse battery"',
+    "seed phrase missing from config",
     "figd_your_token_here",
   ])("%s", (text) => {
     expect(ids(text)).toEqual([]);
@@ -279,7 +295,7 @@ it("leaves nothing behind for a second scan (2,000 random mixtures)", () => {
   const next = (max: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % max;
   const pieces = [
     ...Object.values(fake).map((value) => (typeof value === "function" ? value() : value)),
-    databaseUrl(), "TOKEN=", "password: ", "cookie: sid=", "curl -u ci:", "authorization: basic ", "bot", "AccountKey=", "&sig=", "\"auth\":\"", ": bearer ", "machine h login u password ", "SIGNING_KEY=", "[MASKED]", "a@b:", ";", "://", ":", "@", "\"", " ", "\n", "\u001b[31m", "\u001b[0m", "\u001b]8;;", "eyJ",
+    databaseUrl(), "TOKEN=", "password: ", "cookie: sid=", "curl -u ci:", "authorization: basic ", "bot", "AccountKey=", "&sig=", "\"auth\":\"", ": bearer ", "machine h login u password ", "SIGNING_KEY=", "-keypass ", "MNEMONIC=", "?sv=1", "&se=1", "[MASKED]", "a@b:", ";", "://", ":", "@", "\"", " ", "\n", "\u001b[31m", "\u001b[0m", "\u001b]8;;", "eyJ",
     "aws_secret_access_key=", ["-----BEG", "IN RSA PRIVATE KEY-----"].join(""), "[REDACTED:jwt]", "https://a:", "abc123XY", "\\n", "=",
   ];
   for (let run = 0; run < 2000; run++) {
@@ -295,7 +311,7 @@ describe("speed on a 1 MB line of near-matches", () => {
     ["-----BEG", "IN PRIVATE KEY-----"].join(""), ["-----BEG", "IN PRIVATE KEY-----\n"].join("") + "A".repeat(64) + "\n", "sk-", "hooks.slack.com/services/", "glpat-", "\u001b[", "\u001b[31ma", "aws_secret", "[REDACTED:",
     // Text where each removal exposes the next match.
     fake.openai, `x${fake.jwt}`, `a://b:${fake.password}@`, `postgres://a:b@`, `TOKEN=${fake.password}`, `TOKEN=${fake.password};`, "a:b@c://",
-    "&sig=", "&sig=a1B2", "\"auth\":\"", "\"auth\":\"YTpi", ": bearer ", ": bearer a1", "machine ", "machine a login b ", "machine a login b password c ", "a://b@c", "a://b@c:", "x://a@b:c@", "postgres://a@b:1", "ntn_", "lin_api_", "PMAK-", "dop_v1_", "xapp-1-", "signing_key=", "ssh_pass",
+    "&sig=", "&sig=a1B2", "\"auth\":\"", "\"auth\":\"YTpi", ": bearer ", ": bearer a1", "machine ", "machine a login b ", "machine a login b password c ", "a://b@c", "a://b@c:", "x://a@b:c@", "postgres://a@b:1", "ntn_", "lin_api_", "PMAK-", "dop_v1_", "xapp-1-", "signing_key=", "ssh_pass", "a_pass", "-keypass ", "-keypass a1b2c3 ", "mnemonic=", "mnemonic=abc ", "abc ", `?sv=1&se=1&sig=${fake.azureSignature}`, `&sig=${fake.azureSignature}`,
   ];
   it.each(nearMatches.map((piece, i) => [i, piece] as const))("near-match %i", (_, piece) => {
     const line = piece.repeat(Math.ceil(1_000_000 / piece.length));

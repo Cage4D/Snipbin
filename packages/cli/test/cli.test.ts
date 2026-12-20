@@ -97,12 +97,16 @@ describe("sharing", () => {
     ["GIT_AUTHOR_NAME", "Ada Lovelace"],
     ["AUTHOR", "Ada Lovelace"],
     ["SIGNING_KEY_ID", "release-2026"],
+    ["CACHE_KEY", "node-modules"],
+    ["PRIMARY_KEY", "order_number"],
+    ["PUBLIC_KEY", "release-2026"],
+    ["SORT_KEY", "created_at"],
     ["TESTS_PASSED", "everything"],
   ])("leaves the value of %s alone", async (name, value) => {
     const log = `deploying to ${value} failed`;
     expect((await run(log, ["--dry-run"], { [name]: value })).stdout).toBe(log);
   });
-  it.each(["DB_PASSWORD", "AUTH", "BASIC_AUTH", "AUTHORIZATION", "VAULT_SECRET_ID", "npm_config__auth", "MODE_TOKEN", "PASSWORD_PROD", "SIGNING_KEY", "ENCRYPTION_KEY", "DB_PASS"])(
+  it.each(["DB_PASSWORD", "AUTH", "BASIC_AUTH", "AUTHORIZATION", "VAULT_SECRET_ID", "npm_config__auth", "MODE_TOKEN", "PASSWORD_PROD", "SIGNING_KEY", "ENCRYPTION_KEY", "DB_PASS", "ALGOLIA_ADMIN_KEY", "WALLET_MNEMONIC", "SEED_PHRASE"])(
     "removes even a weak value of %s",
     async (name) => {
       const { stdout } = await run("login with password1 ok", ["--dry-run"], { [name]: "password1" });

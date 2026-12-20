@@ -24,11 +24,14 @@ const isUrlPassword = (match: RegExpExecArray) =>
 /** The username in a URL. It can be an email address, so one "@" is allowed inside. */
 const URL_USERNAME = String.raw`(?<username>[^\s:@/"'<>]{0,200}(?:@[^\s:@/"'<>]{1,100})?)`;
 
-/** Names whose value is usually secret. Short words such as "key" and "pass" only count with another beside them. */
+/**
+ * Names whose value is usually secret. A bare "key" is not one of them: CACHE_KEY and PRIMARY_KEY are
+ * harmless. The last two only count at the end of a name, so SIGNING_KEY_ID is left alone.
+ */
 const SECRET_NAMES = [
-  "passw(?:or)?d|secret|token|credential",
-  "(?:api|private|signing|encryption|admin|sdk)[_-]?key",
-  "(?:ssh|sudo|become|db|smtp)_pass(?![a-z])",
+  "passw(?:or)?d|secret|token|credential|(?:api|private)[_-]?key",
+  "(?:signing|encryption|admin|sdk)[_-]?key(?![a-z0-9_-])",
+  "(?<pass>[a-z0-9]_pass(?![a-z0-9_-]))",
 ].join("|");
 
 /**
@@ -190,7 +193,10 @@ export const MATCHING_RULES: readonly Rule[] = [
     label: "Azure URL signature",
     description: "The sig value in an Azure shared access URL, which lets anyone with the URL in",
     // Addresses printed inside HTML or JSON write "&" as &amp; or \u0026.
-    match: pattern(/(?:[?&;]|\\u0026)sig=(?<value>[\w%+/-]{40,}={0,2})/, (match) => isVariedValue(match.groups?.value ?? "")),
+    match: pattern(
+      /(?:[?&;]|\\u0026)sig=(?<value>[\w%+/-]{40,}={0,2})/,
+      (match) => isVariedValue(match.groups?.value ?? ""),
+    ),
   },
   {
     id: "docker-login",
@@ -207,6 +213,16 @@ export const MATCHING_RULES: readonly Rule[] = [
     match: pattern(
       /\bmachine\s{1,20}\S{1,200}\s{1,20}login\s{1,20}[^\s,]{1,200}\s{1,20}password[ \t]{1,20}(?<value>\S{1,})/,
       isRealPassword,
+    ),
+  },
+  {
+    id: "seed-phrase",
+    label: "Wallet seed phrase",
+    description: "12 to 24 words given to a name containing MNEMONIC or SEED_PHRASE",
+    match: pattern(
+      /(?:mnemonic|seed[_-]?phrase)[\w-]{0,40}\\?["']?[ \t]{0,3}(?:=>|[=:])[ \t]{0,3}\\?["']?(?<value>(?:[a-z]{3,8} ){11,23}[a-z]{3,8})(?! ?[\w'-])/i,
+      // Wallets only make phrases of 12, 15, 18, 21 or 24 words. A sentence rarely fits.
+      (match) => (match.groups?.value ?? "").split(" ").length % 3 === 0,
     ),
   },
   {
@@ -283,16 +299,18 @@ export const MATCHING_RULES: readonly Rule[] = [
     id: "assignment-secret",
     label: "Secret value",
     description:
-      "Random-looking values given to names containing PASSWORD, SECRET, TOKEN, CREDENTIAL, or a kind of key such as API_KEY, PRIVATE_KEY or SIGNING_KEY",
+      "Random-looking values given to names containing PASSWORD, SECRET, TOKEN, CREDENTIAL, or a kind of key such as API_KEY, PRIVATE_KEY or SIGNING_KEY, and to names ending in _PASS",
     match: pattern(
       new RegExp(
         String.raw`(?:${SECRET_NAMES})(?<nameEnd>[\w.-]{0,40})\\?["']?[ \t]{0,3}(?<separator>=>|[=:])[ \t]{0,3}(?:${ASSIGNED_VALUE})`,
         "i",
       ),
       (match) => {
-        const { nameEnd = "", separator = "", bare = "", ...quotes } = match.groups ?? {};
+        const { nameEnd = "", separator = "", bare = "", pass, ...quotes } = match.groups ?? {};
         const quoted = quotes.nested ?? quotes.double ?? quotes.single;
         const value = quoted === undefined ? bare : withoutEscapes(quoted);
+        // "opt_pass=loop-vectorize" names a step, not a password.
+        if (pass && /^[a-z_-]+$/.test(value)) return false;
         return isSecretAssignment({ nameEnd, separator, quoted: quoted !== undefined, value });
       },
       ["nested", "double", "single", "bare"],

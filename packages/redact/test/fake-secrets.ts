@@ -35,6 +35,7 @@ export const fake = {
   digitalOcean: join("do", "p_v1_", "9f86d081884c7d65".repeat(4)),
   azureSignature: join(random(20), "%2B", random(22), "%3D"),
   launchDarkly: join("sd", "k-", "3f2504e0-4f89-41d3-9a0c-0305e82c3301"),
+  seedPhrase: ["canyon", "orbit", "velvet", "lunar", "harvest", "mango", "pistol", "ripple", "walnut", "ginger", "tunnel", "shallow"].join(" "),
   session: join("s%3A", "Qz", random(32)),
   bearer: join("hF", "JC4f", random(36)),
   basic: Buffer.from(join("ci:", "Zx81", "-kkw")).toString("base64"),
