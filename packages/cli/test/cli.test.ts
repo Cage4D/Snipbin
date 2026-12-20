@@ -171,6 +171,12 @@ describe("problems", () => {
     expect(received).toEqual([]);
   });
 
+  it("gives up on a pattern that would never finish", async () => {
+    const result = await run(`${"a".repeat(40)}!`, ["--also", "(a+)+$"]);
+    expect(result).toEqual({ code: 2, stdout: "", stderr: expect.stringContaining("--also took too long") });
+    expect(received).toEqual([]);
+  }, 20_000);
+
   it("shows the server's message and never retries a refusal", async () => {
     respond = () => ({ status: 429, body: { error: { code: "RATE_LIMITED", message: "Try again in 5 minutes." } } });
     expect(await run("log")).toEqual({ code: 3, stdout: "", stderr: expect.stringContaining("Try again in 5 minutes.") });
