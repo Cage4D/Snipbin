@@ -2,7 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "services": {
     "web": { "root": "apps/web/", "framework": "nextjs" },
-    "api": { "root": "apps/api/", "framework": "nestjs" }
+    "api": {
+      "root": "apps/api/",
+      "framework": "nestjs",
+      "entrypoint": "server.mjs",
+      "buildCommand": "pnpm run vercel-build"
+    }
   },
   "rewrites": [
     { "source": "/api/(.*)", "destination": { "service": "api" } },
