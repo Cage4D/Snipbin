@@ -1,0 +1,45 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PasteSource {
+  WEB
+  CLI
+}
+
+model Paste {
+  id                       String      @id // 10 random base62 characters, so links can't be guessed
+  title                    String?     @db.VarChar(120)
+  content                  String // already cleaned by the sender; colours kept; emptied on expiry
+  source                   PasteSource
+  clientVersion            String?     @db.VarChar(32)
+  byteSize                 Int // UTF-8 bytes of content as received
+  lineCount                Int
+  sha256                   String      @db.Char(64)
+  redactions               Json // what the sender says it removed: [{ ruleId, label, count }]
+  serverScanFindings       Int         @default(0) // always 0: anything else is refused, see PastesService
+  serverScanRulesetVersion String      @db.VarChar(16)
+  deleteTokenHash          String      @db.Char(64) // the token itself is never stored
+  isDemo                   Boolean     @default(false)
+  views                    Int         @default(0)
+  createdAt                DateTime    @default(now()) @db.Timestamptz(3)
+  expiresAt                DateTime?   @db.Timestamptz(3) // null only for demo pastes
+
+  @@index([expiresAt])
+  @@index([isDemo, createdAt])
+}
+
+/// Counts creates per sender. In the database because serverless instances don't share memory.
+model RateLimit {
+  key       String   @id // SHA-256 of the sender's address, never the address itself
+  hits      Int
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+}
