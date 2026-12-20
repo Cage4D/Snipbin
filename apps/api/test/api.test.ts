@@ -122,27 +122,36 @@ describe("creating a paste", () => {
     expect(await prisma.paste.count()).toBe(0);
   });
 
-  it("limits each sender to 30 an hour, and says when to come back", async () => {
-    const send = (ip: string) => create({}).set("X-Forwarded-For", ip);
-    const statuses = [];
-    for (let i = 0; i < 31; i++) statuses.push((await send("203.0.113.7")).status);
-    expect(statuses.filter((status) => status === 201)).toHaveLength(30);
-    const blocked = await send("203.0.113.7");
-    expect(blocked.status).toBe(429);
-    expect(blocked.body.error.message).toMatch(/^You've created a lot of links in the last hour\. Try again in \d+ minutes\.$/);
-    expect((await send("203.0.113.8")).status).toBe(201);
+  it("tells an out-of-date command how to update", async () => {
+    const { body } = await create({ content: `token ${fake.github}`, source: "CLI", clientVersion: "snipbin-cli 0.1.0" });
+    expect(body.error.message).toContain("npx snipbin@latest");
   });
 });
 
-describe("reading a paste", () => {
-  it("limits each reader to 300 a minute, without touching the health check", async () => {
-    const read = () => api().get("/api/demo-pastes").set("X-Forwarded-For", "203.0.113.9");
-    for (let i = 0; i < 300; i++) await read();
-    const blocked = await read();
-    expect([blocked.status, blocked.body.error.code]).toEqual([429, "RATE_LIMITED"]);
-    expect(Number(blocked.headers["retry-after"])).toBeGreaterThan(0);
-    expect((await api().get("/api/health").set("X-Forwarded-For", "203.0.113.9")).status).toBe(200);
-  });
+describe("rate limits", () => {
+  type Server = Parameters<typeof request>[0];
+  /** A fresh app each time, because reads are counted in memory. */
+  async function withApp(env: Record<string, string>, use: (server: Server) => Promise<void>) {
+    for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+    const own = await createApp();
+    try {
+      await own.init();
+      await use(own.getHttpServer());
+    } finally {
+      await own.close();
+      vi.unstubAllEnvs();
+    }
+  }
+  const post = (server: Server) => request(server).post("/api/pastes").send({ content: "hello\n", source: "WEB" });
+  const behindProxy = { TRUST_PROXY: "1", INTERNAL_API_KEY: "for-this-test", CREATE_LIMIT_PER_HOUR: "3" };
+
+  it("allows 30 links an hour, and says when to come back", () =>
+    withApp({}, async (server) => {
+      for (let i = 0; i < 30; i++) expect((await post(server)).status).toBe(201);
+      const blocked = await post(server);
+      expect(blocked.status).toBe(429);
+      expect(blocked.body.error.message).toMatch(/^You've created a lot of links in the last hour\. Try again in \d+ minutes\.$/);
+    }));
 
   it("counts views and serves plain text", async () => {
     const { body } = await create({ content: "\u001b[31mred\u001b[0m <script>alert(1)</script>" });
@@ -154,6 +163,38 @@ describe("reading a paste", () => {
     expect(raw.headers["content-type"]).toBe("text/plain; charset=utf-8");
     expect(raw.headers["x-content-type-options"]).toBe("nosniff");
     expect((await api().get(`/raw/${body.id}?ansi=1`)).text).toContain("\u001b[31m");
+  it("can't be reset by making up an address when there is no proxy", () =>
+    withApp({ CREATE_LIMIT_PER_HOUR: "3" }, async (server) => {
+      const send = (i: number) => post(server).set("X-Forwarded-For", `203.0.113.${i}`).set("X-Snipbin-Client-Ip", `203.0.113.${i}`);
+      for (let i = 0; i < 3; i++) expect((await send(i)).status).toBe(201);
+      expect((await send(99)).status).toBe(429);
+    }));
+
+  it("behind a proxy, counts each visitor by the address the proxy added", () =>
+    withApp(behindProxy, async (server) => {
+      // A proxy appends the address it saw, so anything before that came from the visitor.
+      const send = (made_up: number, real: string) => post(server).set("X-Forwarded-For", `198.51.100.${made_up}, ${real}`);
+      const first = await send(0, "203.0.113.7");
+      expect([first.status, first.headers["x-ratelimit-remaining"]]).toEqual([201, "2"]);
+      for (let i = 1; i < 3; i++) expect((await send(i, "203.0.113.7")).status).toBe(201);
+      expect((await send(99, "203.0.113.7")).status).toBe(429);
+      expect((await send(99, "203.0.113.8")).status).toBe(201);
+    }));
+
+  it("allows 300 reads a minute per reader, without touching the health check", () =>
+    withApp(behindProxy, async (server) => {
+      const read = (address: string, key = "for-this-test") =>
+        request(server).get("/api/demo-pastes").set("X-Snipbin-Client-Ip", address).set("X-Snipbin-Internal-Key", key);
+      for (let i = 0; i < 300; i++) await read("203.0.113.9");
+      const blocked = await read("203.0.113.9");
+      expect([blocked.status, blocked.body.error.code]).toEqual([429, "RATE_LIMITED"]);
+      expect(Number(blocked.headers["retry-after"])).toBeGreaterThan(0);
+      expect((await read("203.0.113.10")).status).toBe(200);
+      expect((await request(server).get("/api/health")).status).toBe(200);
+    }));
+});
+
+describe("reading a paste", () => {
   });
 
   it.each(["nope", "AAAAAAAAAA", "%00%00", "..%2F..%2Fetc"])("answers 404 for %s", async (id) => {

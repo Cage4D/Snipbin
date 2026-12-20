@@ -6,6 +6,7 @@ import { DemoPastes, HealthView, PasteView, RulesView, type PasteSummary } from 
 import type { ApiRequestError } from "./api";
 import { apiFetch } from "./api";
 import { apiUrl } from "./api-url";
+import { readerAddress } from "./reader-address";
 
 /**
  * `connection()` keeps these out of the build: the API isn't running yet then, and a page built
@@ -45,8 +46,7 @@ export type PasteResult =
 
 /** Cached per request, because the page and its title both need it and each call counts a view. */
 export const getPaste = cache(async (id: string): Promise<PasteResult> => {
-  const requestHeaders = await headers();
-  const reader = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const reader = readerAddress((await headers()).get("x-forwarded-for"));
   const internalKey = process.env.INTERNAL_API_KEY;
   try {
     const paste = await apiFetch(`${apiUrl()}/api/pastes/${encodeURIComponent(id)}`, PasteView, {

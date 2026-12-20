@@ -41,11 +41,14 @@ export class RateLimitGuard implements CanActivate {
     const sender = senderAddress(http.getRequest<Request>());
     const isCreate = kind === "create";
     const { hits, expiresAt } = isCreate ? await this.countCreate(sender) : this.countRead(sender);
-    if (hits <= (isCreate ? this.createsPerHour : READS_PER_MINUTE)) return true;
+    const limit = isCreate ? this.createsPerHour : READS_PER_MINUTE;
+    const response = http.getResponse<Response>();
+    response.setHeader("X-RateLimit-Remaining", Math.max(0, limit - hits));
+    if (hits <= limit) return true;
 
     const seconds = Math.max(1, Math.ceil((expiresAt.getTime() - Date.now()) / 1000));
     const wait = seconds < 90 ? pluralize(seconds, "second") : pluralize(Math.ceil(seconds / 60), "minute");
-    http.getResponse<Response>().setHeader("Retry-After", seconds);
+    response.setHeader("Retry-After", seconds);
     throw new ApiException(
       429,
       "RATE_LIMITED",
