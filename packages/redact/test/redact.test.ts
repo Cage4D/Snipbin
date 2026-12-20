@@ -145,6 +145,10 @@ describe("leaves harmless text alone", () => {
     "curl -u $CI_USER:$CI_PASSWORD https://repo.acme.dev/x",
     'curl -u "${CI_USER}:${CI_PASSWORD}" https://repo.acme.dev/x',
     "curl -u username:password https://repo.acme.dev/x",
+    // Not written out: a 40-character value here would look like a real key to secret scanners.
+    `AWS_SECRET_ACCESS_KEY=${"x".repeat(40)}`,
+    `aws_secret_access_key = ${"0".repeat(40)}`,
+    `AWS_SECRET_ACCESS_KEY=${"abcd".repeat(10)}`,
     "curl -u ci:*** https://repo.acme.dev/x",
     "curl -sS https://get.acme.dev/install.sh | docker run -u 1000:1000 -i alpine",
     "curl -s http://localhost:8080/health --user-agent probe:healthcheck1",

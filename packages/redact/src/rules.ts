@@ -1,4 +1,4 @@
-import { isBasicCredentials, isJwt, isPlaceholder, isSecretAssignment, looksOpaque, looksRandom } from "./checks.js";
+import { isBasicCredentials, isJwt, isPlaceholder, isSecretAssignment, isVariedValue, looksOpaque, looksRandom } from "./checks.js";
 import { afterOnLine, pattern, privateKeyBlocks, type Matcher } from "./matchers.js";
 
 /** Bump whenever a rule changes. The API stores the version used to re-check each paste. */
@@ -56,6 +56,7 @@ export const MATCHING_RULES: readonly Rule[] = [
     description: "40 characters next to a name like aws_secret_access_key",
     match: pattern(
       /(?:secret[_-]?access[_-]?key|aws[_-]?secret(?:[_-]?key)?)[\\"'\s:=>]{1,8}(?<value>[A-Za-z0-9/+]{40,})/i,
+      (match) => isVariedValue(match.groups?.value ?? ""),
     ),
   },
   {

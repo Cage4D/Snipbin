@@ -16,6 +16,11 @@ export function isPlaceholder(value: string): boolean {
   return PLACEHOLDER.test(value);
 }
 
+/** False for stand-ins such as a row of x's, which are as long as a key but hold no secret. */
+export function isVariedValue(value: string): boolean {
+  return !isPlaceholder(value) && shannonEntropy(value) >= MIN_ENTROPY;
+}
+
 export function isJwt(token: string): boolean {
   const header = token.slice(0, token.indexOf("."));
   try {
@@ -35,7 +40,7 @@ export function looksRandom(token: string): boolean {
 /** Tells a credential from the words that follow "Bearer" in a sentence. */
 export function looksOpaque(value: string): boolean {
   const isWordLike = /^[a-z]*$/i.test(value) && !/[a-z][A-Z]/.test(value) && value.length < 24;
-  return !isWordLike && !isPlaceholder(value) && shannonEntropy(value) >= MIN_ENTROPY;
+  return !isWordLike && isVariedValue(value);
 }
 
 /** The value of "Authorization: Basic" is base64 for user:password. */
