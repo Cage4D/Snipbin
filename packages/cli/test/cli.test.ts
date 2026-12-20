@@ -7,6 +7,8 @@ import { byteLength, MAX_CONTENT_BYTES } from "@snipbin/shared";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { databaseUrl, fake } from "../../redact/test/fake-secrets.js";
 import { runCli } from "../src/cli.js";
+import { VERSION } from "../src/config.js";
+import manifest from "../package.json" with { type: "json" };
 
 let server: Server;
 let url: string;
@@ -67,7 +69,7 @@ describe("sharing", () => {
       stderr: "Removed 4 secrets: AWS access key ×1, GitHub token ×2, Database password ×1\n",
     });
     expect(received[0]!.body).toMatchObject({
-      title: "broke with [REDACTED:github-token]", source: "CLI", clientVersion: "snipbin-cli 0.1.0", expiresIn: "1h",
+      title: "broke with [REDACTED:github-token]", source: "CLI", clientVersion: `snipbin-cli ${manifest.version}`, expiresIn: "1h",
     });
     const sent = JSON.stringify(received);
     for (const secret of [fake.awsAccessKey, fake.github, fake.password]) expect(sent).not.toContain(secret);
@@ -193,4 +195,8 @@ describe("problems", () => {
     respond = () => ({ status: 200, body: "hello" });
     expect((await run("log")).stderr).toContain("doesn't look like a Snipbin server");
   });
+});
+
+it("reports the version it is published as", () => {
+  expect(VERSION).toBe(manifest.version);
 });
