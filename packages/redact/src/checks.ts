@@ -40,6 +40,21 @@ export function isPortAfterHost(username: string, value: string): boolean {
   return username.includes("@") && /^\d{1,5}(?:\/|$)/.test(value);
 }
 
+/** Tells a password after -storepass from the next word of a sentence or a usage example. */
+export function isPassedPassword(value: string): boolean {
+  return !value.startsWith("-") && !isPlaceholder(value) && !/^[a-z]+$/.test(value);
+}
+
+const MAX_QUERY_LENGTH = 600;
+
+/** "sig" is a common name, so it only counts in a URL that also has Azure's version and another of its parameters. */
+export function isSharedAccessUrl(text: string, at: number): boolean {
+  const before = text.slice(Math.max(0, at - MAX_QUERY_LENGTH), at).split(/[\s"'<>]/).at(-1)!;
+  const after = text.slice(at, at + MAX_QUERY_LENGTH).split(/[\s"'<>]/, 1)[0]!;
+  const query = before + after;
+  return /(?:[?&;]|u0026)sv=/.test(query) && /(?:[?&;]|u0026)(?:se|sp|sr|st|ss|srt|spr)=/.test(query);
+}
+
 /** Kebab-case words such as `sk-fading-circle-animation` share a prefix with OpenAI keys. */
 export function looksRandom(token: string): boolean {
   return /\d/.test(token) && /[A-Z]/.test(token) && /[a-z]/.test(token);

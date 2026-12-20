@@ -1,4 +1,4 @@
-import { isBasicCredentials, isJwt, isPlaceholder, isPortAfterHost, isSecretAssignment, isVariedValue, looksOpaque, looksRandom } from "./checks.js";
+import { isBasicCredentials, isJwt, isPlaceholder, isPassedPassword, isPortAfterHost, isSecretAssignment, isSharedAccessUrl, isVariedValue, looksOpaque, looksRandom } from "./checks.js";
 import { afterOnLine, anyOf, pattern, privateKeyBlocks, type Matcher } from "./matchers.js";
 
 /** Bump whenever a rule changes. The API stores the version used to re-check each paste. */
@@ -195,7 +195,7 @@ export const MATCHING_RULES: readonly Rule[] = [
     // Addresses printed inside HTML or JSON write "&" as &amp; or \u0026.
     match: pattern(
       /(?:[?&;]|\\u0026)sig=(?<value>[\w%+/-]{40,}={0,2})/,
-      (match) => isVariedValue(match.groups?.value ?? ""),
+      (match) => isVariedValue(match.groups?.value ?? "") && isSharedAccessUrl(match.input, match.index),
     ),
   },
   {
@@ -213,6 +213,14 @@ export const MATCHING_RULES: readonly Rule[] = [
     match: pattern(
       /\bmachine\s{1,20}\S{1,200}\s{1,20}login\s{1,20}[^\s,]{1,200}\s{1,20}password[ \t]{1,20}(?<value>\S{1,})/,
       isRealPassword,
+    ),
+  },
+  {
+    id: "keystore-password",
+    label: "Keystore password",
+    description: "The password after -storepass or -keypass, as used by keytool and jarsigner",
+    match: pattern(/(?<![\w-])-(?:store|key)pass[ \t]{1,3}["']?(?<value>[^\s"']{6,})/, (match) =>
+      isPassedPassword(match.groups?.value ?? ""),
     ),
   },
   {
