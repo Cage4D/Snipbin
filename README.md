@@ -89,7 +89,10 @@ before upload. Here's how to check that:
   it. The detector strips them, remembers every position, and removes the original range.
 - **Exact environment values.** From the terminal, Snipbin also removes the values of variables named like `TOKEN` or
   `PASSWORD`. That catches key formats no pattern knows.
-- **Rules can't hang.** Every pattern is bounded, and tests run each one on 1 MB lines of near-matches.
+- **Rules can't hang.** Every pattern is bounded, and tests run each one on 1 MB lines of near-matches. Your own
+  `--also` patterns get a time limit instead.
+- **The receipt is the server's own account.** It counts the removed secrets from the log that arrived, not from what the
+  request claims. The website and the command tidy a log the same way, so the same log gets the same fingerprint.
 - **Nothing unchecked is sent.** Create link stays off until the check of exactly that text has finished.
 - **No full fake secrets in the repository.** Test secrets are joined from pieces at runtime and demo ones end in "…".
   Gitleaks checks the history in CI.
@@ -107,7 +110,8 @@ missed. In the composer, select anything else private and choose **Remove this t
 ## Tests
 
 Unit tests cover the detector (including 2,000 random mixtures where a second scan must find nothing), the colour
-parser and the editor. API tests run every error path against a real Postgres. Browser tests start the app with
+parser and the editor. API tests run every error path against a real Postgres, and
+really stop one to check what happens when the database is down. Browser tests start the app with
 `pnpm start`, then walk the golden path on a desktop and a phone, check that none of the sample's secrets appears in any
 request, pipe a log through the real CLI, and run WCAG AA checks.
 
@@ -117,11 +121,18 @@ The live site is one Vercel project with two services, set up in [`vercel.json`]
 the API, everything else to Next.js. The database is Neon Postgres. The variables are in [`.env.example`](.env.example).
 Each deploy runs the migrations, and a daily job empties expired pastes.
 
+Running it behind your own proxy? Set `TRUST_PROXY=1` so rate limits count each visitor. Without it everyone shares one
+limit, because the address header could be made up.
+
 ## How AI tools were used
 
 - **Claude Code (Claude Opus 5.5)** wrote the application code, tests and documentation in this repository, working from
   the specs here ([backend](BACKEND_SPEC.md), [frontend](FRONTEND_SPEC.md), [design](SITE.md)).
 - **Claude** also helped write those specs and made the design mock-ups and design system in [`docs`](docs).
+- **Gemini** audited the finished project and wrote 64 fake secrets and 45 harmless look-alikes in test logs the rules had
+  never seen. Version 1.0.0 of the rules caught 55 of the 64 and raised no false alarms. Each finding was then reproduced
+  before anything was changed. The rules have since been improved using those logs, so they no longer count as a blind
+  test.
 - **Cage4D** set the idea, scope and rules, directed the backend architecture as well as the frontend and design (see
   Corrections in [`SITE.md`](SITE.md)), and made the hosting decisions.
 
