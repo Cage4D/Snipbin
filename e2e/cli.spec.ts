@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { PasteView } from "@snipbin/shared";
@@ -41,4 +42,21 @@ test("a log piped through the CLI arrives clean and opens in the browser", async
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("from the terminal");
   await expect(page.getByText("Secret from your environment removed").first()).toBeVisible();
   await expect(page.getByRole("region", { name: "What our server received" })).toContainText("your terminal");
+});
+
+test("the website and the CLI give the same log the same fingerprint", async ({ page, request, baseURL }) => {
+  const log = `\ufeffBuilding 10%\rBuilding 100%\r\nTOKEN=${fake.github}\r\n\u001b[2K\u001b[31mFAIL\u001b[0m\r\n`;
+  const { stdout } = await runCli(["--server", baseURL!, "--json"], log, {});
+  const fromCli = JSON.parse(stdout).receipt;
+
+  await page.goto("/new");
+  await page.locator('input[type="file"]').setInputFiles({ name: "build.log", mimeType: "text/plain", buffer: Buffer.from(log) });
+  await page.getByRole("button", { name: "Create link" }).click();
+  await page.waitForURL(/\/p\//);
+  const id = new URL(page.url()).pathname.split("/").pop()!;
+  const { receipt } = PasteView.parse(await (await request.get(`/api/pastes/${id}`)).json());
+  expect([receipt.sha256, receipt.receivedBytes]).toEqual([fromCli.sha256, fromCli.receivedBytes]);
+
+  const raw = await (await request.get(`/raw/${id}?ansi=1`)).body();
+  expect(createHash("sha256").update(raw).digest("hex")).toBe(receipt.sha256);
 });

@@ -62,6 +62,21 @@ test("offers to keep the last 1 MB of a huge log, and cleans it first", async ({
   await expect(page.getByText("Selected text removed").last()).toBeAttached();
 });
 
+test("explains when markers take a log just under 1 MB over the limit", async ({ page }) => {
+  const secrets = Array.from({ length: 20 }, (_, i) => `PASSWORD_${i}=Kx81${String(i).padStart(2, "0")}qZ\n`).join("");
+  await dropFile(page, "full.log", secrets + "a line of output that repeats\n".repeat(40_000).slice(0, 999_980 - secrets.length));
+  await expect(page.getByText(/With its secrets replaced by markers, this log is 1\.1 MB\. Snipbin accepts up to 1 MB\./)).toBeVisible();
+  await page.getByRole("button", { name: "Keep the last 1 MB" }).click();
+  await expect(createButton(page)).toBeEnabled();
+});
+
+test("accepts a title pasted with a tab", async ({ page }) => {
+  await editor(page).fill("hello");
+  await page.getByLabel("Title").fill("build\tfailed");
+  await createButton(page).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("build failed");
+});
+
 test("removes text the rules missed", async ({ page }) => {
   await editor(page).fill("customer Ada Lovelace\nagain Ada Lovelace");
   await editor(page).press("Control+Home");
