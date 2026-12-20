@@ -8,6 +8,10 @@ so pasting a CI log into Slack never leaks a key.
 - **Live:** https://getsnipbin.vercel.app
 - **Discipline:** Endurance, Code Olympics Winter Championship 2026. Solo entry by Cage4D.
 
+![Terminal recording. A log shows a GitHub token that changes colour part-way through, and a password in no known format. Running npx snipbin with --dry-run prints the log with both replaced by markers. Running it again prints a link on localhost.](docs/demo.gif)
+
+*The published command on a local server, catching a token split by a colour code and a password only `$DEPLOY_PASSWORD` gives away.*
+
 ![The Snipbin home page: a failing log with three secrets on the left, the cleaned log on the right](docs/home.png)
 
 ## Run it
