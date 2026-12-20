@@ -22,7 +22,7 @@ const receiptFields = [
   ["Received", "The size of exactly what reached our server, in bytes."],
   ["SHA-256", "The fingerprint of those same bytes, so you can compare them with your own copy."],
   ["Server re-check", "What our server found when it ran the same rules again. Anything above zero is refused and never saved."],
-  ["Removed before upload", "The kinds of secret that were taken out, counted by our server from the markers left in the log."],
+  ["Removed before upload", "The kinds of secret that were taken out, counted by our server from the markers in the log. If the log already had markers when it was shared, they count too."],
 ];
 
 const commands: [command: string, meaning: string][] = [
@@ -93,6 +93,10 @@ export default function HowItWorksPage() {
           <li>
             <strong>Key formats nobody has published.</strong> From the terminal, Snipbin also removes the exact values
             of variables named like TOKEN, SECRET or PASSWORD, whatever they look like.
+          </li>
+          <li>
+            <strong>Short passwords, and values with nothing naming them.</strong> They look like ordinary text, and
+            removing them would take out harmless words too. Select them in the composer, or use <code>--also</code>.
           </li>
           <li>
             <strong>Anything you want to see first.</strong> Run it with <code>--dry-run</code> to read the cleaned log
