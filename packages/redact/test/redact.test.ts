@@ -1,0 +1,188 @@
+import { describe, expect, it } from "vitest";
+import { labelFor, redact, RULES, scan, splitMarkers } from "../src/index.js";
+import { databaseUrl, fake } from "./fake-secrets.js";
+
+const ids = (text: string) => scan(text).map((finding) => finding.ruleId);
+
+describe("catches", () => {
+  const cases: [ruleId: string, log: string, secret: string][] = [
+    ["aws-access-key", `AWS_ACCESS_KEY_ID=${fake.awsAccessKey}`, fake.awsAccessKey],
+    ["aws-secret-key", `aws_secret_access_key = ${fake.awsSecretKey}`, fake.awsSecretKey],
+    ["aws-secret-key", `"SecretAccessKey": "${fake.awsSecretKey}"`, fake.awsSecretKey],
+    ["github-token", `remote: https://${fake.github}@github.com/acme/shop`, fake.github],
+    ["github-token", `token ${fake.githubFineGrained}.`, fake.githubFineGrained],
+    ["gitlab-token", `PRIVATE-TOKEN: ${fake.gitlab}`, fake.gitlab],
+    ["slack-token", `using ${fake.slack}`, fake.slack],
+    ["slack-webhook", `POST https://hooks.slack.com/services/${fake.slackWebhookPath} 404`, fake.slackWebhookPath],
+    ["stripe-key", `STRIPE_SECRET_KEY=${fake.stripe}`, fake.stripe],
+    ["openai-key", `OPENAI_API_KEY=${fake.openai} node seed.js`, fake.openai],
+    ["anthropic-key", `x-api-key: ${fake.anthropic}`, fake.anthropic],
+    ["google-api-key", `?key=${fake.google}&q=1`, fake.google],
+    ["npm-token", `//registry.npmjs.org/:_authToken=${fake.npm}`, fake.npm],
+    ["jwt", `Authorization: Bearer ${fake.jwt}`, fake.jwt],
+    ["private-key", `key:\n${fake.privateKey()}\ndone`, fake.privateKey()],
+    ["private-key", `key: "${fake.privateKey("RSA ").replaceAll("\n", "\\n")}"`, fake.privateKey("RSA ").replaceAll("\n", "\\n")],
+    ["database-password", `DATABASE_URL=${databaseUrl()}`, fake.password],
+    ["database-password", databaseUrl("p@ss/w0rd", "mysql"), "p@ss/w0rd"],
+    ["database-password", `redis://:${fake.password}@cache:6379 refused`, fake.password],
+    ["url-password", `GET https://ci:${fake.password}@registry.acme.dev/v2/`, fake.password],
+    ["assignment-secret", `DB_PASSWORD=${fake.password}`, fake.password],
+    ["assignment-secret", `{"client_secret": "${fake.password} x"}`, `${fake.password} x`],
+    ["assignment-secret", `  apiKey: '${fake.password}',`, fake.password],
+    ["assignment-secret", `"env":"{\\"API_KEY\\":\\"${fake.password}\\"}"`, fake.password],
+  ];
+  it.each(cases)("%s in %#", (ruleId, log, secret) => {
+    const result = redact(log);
+    expect(result.findings.map((finding) => finding.ruleId)).toEqual([ruleId]);
+    expect(result.text).toBe(log.replace(secret, `[REDACTED:${ruleId}]`));
+  });
+
+  it("names every rule it can report", () => {
+    const covered = new Set(cases.map(([ruleId]) => ruleId));
+    const optional = ["known-value", "custom", "manual"];
+    expect(RULES.map((rule) => rule.id).filter((id) => !covered.has(id))).toEqual(optional);
+  });
+
+  it("takes the rest of a key that was cut off, and only that", () => {
+    const cut = fake.privateKey().split("\n").slice(0, 3).join("\n");
+    expect(redact(`${cut}\nnpm ERR! exited 1`).text).toBe("[REDACTED:private-key]\nnpm ERR! exited 1");
+  });
+  it("finds a key whose lines have CI timestamps", () => {
+    const log = fake.privateKey().split("\n").map((line) => `2026-12-19T10:00:00Z ${line}`).join("\n");
+    expect(redact(log).text).toBe("2026-12-19T10:00:00Z [REDACTED:private-key]");
+  });
+});
+
+describe("leaves harmless text alone", () => {
+  it.each([
+    "commit 9fceb02d0ae598e95dc970b74767f19372d61af8",
+    "request id 3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+    `"integrity": "sha512-${"q1Zb9/+x".repeat(10)}=="`,
+    `node@sha256:${"9f86d081884c7d65".repeat(4)}`,
+    `<img src="data:image/png;base64,${"iVBORw0KGgoAAAANSUhEUg".repeat(8)}">`,
+    "at Object.<anonymous> (/home/ci/shop/src/token/secret.service.ts:41:13)",
+    "GET https://api.acme.dev/v1/tokens?page=2 200",
+    "http://localhost:5173/@vite/client",
+    "https://unpkg.com:443/react@19.0.0/index.js",
+    "typescript 5.9.3 → 6.0.2",
+    "DB_PASSWORD=changeme",
+    "API_TOKEN=${API_TOKEN}",
+    "API_TOKEN=$DEPLOY_TOKEN_VALUE",
+    "PASSWORD=<your password here>",
+    "SECRET=********",
+    "TOKEN=undefined",
+    "SyntaxError: Unexpected token: punctuation",
+    "input_tokens: 128394756",
+    "const token = process.env.GITHUB_TOKEN",
+    "apiKey: config.stripe.apiKey,",
+    "token = getTokenFromRequest(req)",
+    "DB_PASSWORD_FILE=/run/secrets/db_password",
+    "TOKEN_URL=https://auth.acme.dev/oauth/token",
+    "postgres://app:${DB_PASSWORD}@db:5432/shop",
+    "postgres://app:***@db:5432/shop",
+    "class sk-fading-circle-loading-indicator",
+    "eyJust a word.then.another",
+  ])("%s", (text) => {
+    expect(ids(text)).toEqual([]);
+  });
+});
+
+describe("colours", () => {
+  const red = "\u001b[31m";
+  const reset = "\u001b[0m";
+  it("finds a token split by a colour code and keeps the colour", () => {
+    const log = `${red}token ${fake.github.slice(0, 9)}${reset}${fake.github.slice(9)} failed`;
+    expect(redact(log).text).toBe(`${red}token [REDACTED:github-token]${reset} failed`);
+  });
+  it("finds a token glued to a word by a colour code", () => {
+    expect(redact(`error${red}${fake.openai}${reset}`).text).toBe(`error${red}[REDACTED:openai-key]${reset}`);
+  });
+  it("finds a secret inside a terminal link", () => {
+    const log = `\u001b]8;;https://ci:${fake.password}@acme.dev\u0007click\u001b]8;;\u0007`;
+    expect(redact(log).text).not.toContain(fake.password);
+  });
+  it("reports positions in the original text", () => {
+    const log = `${red}x${reset} ${fake.stripe}${reset}`;
+    const [finding] = scan(log);
+    expect(log.slice(finding!.start, finding!.end)).toBe(fake.stripe);
+  });
+  it("is not fooled by a broken escape code", () => {
+    expect(ids(`\u001b[${fake.github}`)).toEqual(["github-token"]);
+  });
+});
+
+describe("overlaps and repeats", () => {
+  it("lets the more specific rule name a tie", () => {
+    expect(ids(`NPM_TOKEN=${fake.npm}`)).toEqual(["npm-token"]);
+  });
+  it("lets the longest match win", () => {
+    expect(ids(`SESSION_SECRET=${fake.password}:${fake.github}`)).toEqual(["assignment-secret"]);
+  });
+  it.each(["\r\n", "\r"])("works with %j line endings", (newline) => {
+    expect(redact([`TOKEN=${fake.password}`, "ok"].join(newline)).text).toBe(
+      ["TOKEN=[REDACTED:assignment-secret]", "ok"].join(newline),
+    );
+  });
+  it("counts per kind in a fixed order", () => {
+    expect(redact([databaseUrl(), fake.github, fake.awsAccessKey, fake.github].join("\n")).summary).toEqual([
+      { ruleId: "aws-access-key", label: "AWS access key", count: 1 },
+      { ruleId: "github-token", label: "GitHub token", count: 2 },
+      { ruleId: "database-password", label: "Database password", count: 1 },
+    ]);
+  });
+});
+
+describe("options", () => {
+  it("removes exact values from the environment, whatever they look like", () => {
+    const text = "using correct horse battery today";
+    expect(redact(text, { knownValues: ["correct horse battery", "today"] }).text).toBe(
+      "using [REDACTED:known-value] today",
+    );
+  });
+  it("removes extra patterns whole, and survives ones that match nothing", () => {
+    expect(redact("order ACME-1234 ok", { extraPatterns: [/(ACME)-\d+/, /x*/, /\s+/] }).text).toBe(
+      "order [REDACTED:custom] ok",
+    );
+  });
+});
+
+it("splits markers for display and ignores ones it did not write", () => {
+  expect(splitMarkers("a [REDACTED:jwt] b [REDACTED:nope]")).toEqual([
+    "a ",
+    { ruleId: "jwt", label: labelFor("jwt") },
+    " b [REDACTED:nope]",
+  ]);
+});
+
+/** The server refuses anything the same rules still find, so a cleaned log must always come out clean. */
+it("leaves nothing behind for a second scan (2,000 random mixtures)", () => {
+  let seed = 7;
+  const next = (max: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % max;
+  const pieces = [
+    ...Object.values(fake).map((value) => (typeof value === "function" ? value() : value)),
+    databaseUrl(), "TOKEN=", "password: ", "://", ":", "@", "\"", " ", "\n", "\u001b[31m", "\u001b[0m", "\u001b]8;;", "eyJ",
+    "aws_secret_access_key=", "-----BEGIN RSA PRIVATE KEY-----", "[REDACTED:jwt]", "https://a:", "abc123XY", "\\n", "=",
+  ];
+  for (let run = 0; run < 2000; run++) {
+    const log = Array.from({ length: 1 + next(12) }, () => pieces[next(pieces.length)]).join("");
+    const cleaned = redact(log).text;
+    expect(scan(cleaned), JSON.stringify(log)).toEqual([]);
+  }
+});
+
+describe("speed on a 1 MB line of near-matches", () => {
+  const nearMatches = [
+    "a", "a ", "eyJ", " eyJaaaaaaaaaaaa.", "ghp_", "AKIA", "token", "password=", "secret: \"", "a://", "x://u:", "postgres://a:b",
+    "-----BEGIN PRIVATE KEY-----", "-----BEGIN PRIVATE KEY-----\n" + "A".repeat(64) + "\n", "sk-", "hooks.slack.com/services/", "glpat-", "\u001b[", "\u001b[31ma", "aws_secret", "[REDACTED:",
+    // Text where each removal exposes the next match.
+    fake.openai, `x${fake.jwt}`, `a://b:${fake.password}@`, `postgres://a:b@`, `TOKEN=${fake.password}`, `TOKEN=${fake.password};`, "a:b@c://",
+  ];
+  it.each(nearMatches.map((piece, i) => [i, piece] as const))("near-match %i", (_, piece) => {
+    const line = piece.repeat(Math.ceil(1_000_000 / piece.length));
+    const started = performance.now();
+    scan(line);
+    // The target is 200 ms on a normal machine. The margin is for busy CI runners: what matters is
+    // that a slow pattern takes minutes, not milliseconds.
+    expect(performance.now() - started).toBeLessThan(process.env.CI ? 2000 : 800);
+  });
+});
