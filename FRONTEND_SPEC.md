@@ -7,7 +7,7 @@
 
 Snipbin turns a terminal log into a shareable link and removes secrets on your machine before anything is uploaded. The web app is where a person pastes a log, sees exactly what will be removed, creates a link, and where everyone with the link reads it with its colours intact. Target user: a developer sharing a failing build or test log with a teammate, in Slack, an issue or a PR.
 
-Pitch line (word for word): **"Developers can share a failing terminal log as a link in one command, with secrets stripped on their own machine first, so pasting a CI log into Slack never leaks a key."**
+Pitch line (word for word): **"Developers can share a failing terminal log as a link in one command, with secrets stripped on their own machine first, so the keys it recognises never reach Slack."**
 Short headline for the home page: **"Share terminal logs without leaking secrets."**
 
 **Single primary action:** Create link.
@@ -151,7 +151,7 @@ Pitch, terms and labels used everywhere (also README and CLI output):
 | Where | Copy |
 |---|---|
 | Home headline | Share terminal logs without leaking secrets. |
-| Home sub-line | Developers can share a failing terminal log as a link in one command, with secrets stripped on their own machine first, so pasting a CI log into Slack never leaks a key. |
+| Home sub-line | Developers can share a failing terminal log as a link in one command, with secrets stripped on their own machine first, so the keys it recognises never reach Slack. |
 | Home buttons | **Try it with a sample log**, **Paste a log** |
 | Steps heading | Paste, check, share. |
 | Three steps | Paste or pipe your log / Secrets are removed on your machine / Share the link |

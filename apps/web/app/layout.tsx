@@ -15,7 +15,7 @@ import "@/styles/motion.css";
 
 const title = "Snipbin";
 const description =
-  "Developers can share a failing terminal log as a link in one command, with secrets stripped on their own machine first, so pasting a CI log into Slack never leaks a key.";
+  "Developers can share a failing terminal log as a link in one command, with secrets stripped on their own machine first, so the keys it recognises never reach Slack.";
 const domain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 
 export const metadata: Metadata = {

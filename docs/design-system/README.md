@@ -18,7 +18,7 @@ Plain, specific, calm. Snipbin is a tool for engineers in the middle of a failur
 | "secret", "removed", "paste", "link" | "redact", "sanitise", "snippet", "URL" (in UI copy) |
 
 - Sentence case everywhere. No all-caps labels, no eyebrow labels above headings, no middle-dot meta strings.
-- The pitch line, word for word: *Developers can share a failing terminal log as a link in one command, with secrets stripped on their own machine first, so pasting a CI log into Slack never leaks a key.*
+- The pitch line, word for word: *Developers can share a failing terminal log as a link in one command, with secrets stripped on their own machine first, so the keys it recognises never reach Slack.*
 - Errors say what happened and what to do next. The server's error `message` is shown as written.
 
 ## Colour

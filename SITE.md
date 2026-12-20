@@ -107,6 +107,7 @@ All secrets shown anywhere are **truncated with "…"** so no full secret-shaped
 - **20 Dec (build):** logs over 4,000 lines show in the composer without a text box (Chromium takes 17 s to fill one). They can still be cleaned by selecting text.
 - **20 Dec:** database URLs get their own label, "Database password", so the composer matches golden path step 3.
 - **20 Dec (audit):** three rows of "What Snipbin catches" name more kinds of secret, because the rules now cover them. Same six rows, same layout.
+- **20 Dec (copy):** the pitch line now ends "so the keys it recognises never reach Slack", and "Catches what patterns miss" ends "so it can catch a key format it has never seen" (Cage's pick). The old lines promised that nothing is ever missed. The two approved screenshots still show the old text.
 
 ## 11. Skills (in order)
 | Step | Skill | What it does here |

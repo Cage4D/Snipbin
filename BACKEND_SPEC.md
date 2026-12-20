@@ -7,7 +7,7 @@
 
 Snipbin turns a terminal log into a shareable link and removes secrets (API keys, tokens, passwords) **on the sender's machine before anything is uploaded**. The backend stores only cleaned logs, re-checks every upload with the same detector, and refuses to store anything that still looks like a secret. It also issues a **receipt** for every paste: what the server actually received and what its own re-check found. The receipt is how a judge can verify the main promise for themselves.
 
-Pitch line (use word for word): **"Developers can share a failing terminal log as a link in one command, with secrets stripped on their own machine first, so pasting a CI log into Slack never leaks a key."**
+Pitch line (use word for word): **"Developers can share a failing terminal log as a link in one command, with secrets stripped on their own machine first, so the keys it recognises never reach Slack."**
 
 ### Rubric map
 

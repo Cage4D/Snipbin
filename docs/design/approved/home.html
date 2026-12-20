@@ -38,7 +38,7 @@
 <section class="hero"><div class="gridbg"></div><div class="wrap">
   <h1 class="t-80">Share terminal logs<br class="dbr"> without leaking secrets</h1>
   <div class="under">
-    <p class="lead">Developers can share a failing terminal log as a link in one command, with secrets stripped on their own machine first, so pasting a CI log into Slack never leaks a key.</p>
+    <p class="lead">Developers can share a failing terminal log as a link in one command, with secrets stripped on their own machine first, so the keys it recognises never reach Slack.</p>
     <div class="ctas">
       <a class="btn btn-o" href="#">Paste a log</a>
       <a class="btn btn-w" href="#">Try it with a sample log <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3l5 5-5 5"/></svg></a>
@@ -212,7 +212,7 @@
       <div class="panel"><dl class="kv"><dt>Removed in</dt><dd>your browser</dd><dt>Received</dt><dd>84,212 bytes</dd><dt>SHA-256</dt><dd>3f9a0c…e7c21e</dd><dt>Server re-check</dt><dd><span class="pill">✓ 0 secrets found</span></dd></dl></div></div>
     <div class="cell"><h3 class="t-40">Your terminal’s colours, kept</h3><p class="body">Red failures stay red. Progress bars collapse to their final line. Every line has its own link.</p>
       <div class="panel term"><div><span class="dim">41</span>  <span class="ok">PASS</span> src/cart/cart.service.spec.ts</div><div><span class="dim">42</span>  <span class="err">FAIL</span> src/payments/payments.service.spec.ts</div><div><span class="dim">43</span>  <span class="yel">●</span> refunds › issues a partial refund</div></div></div>
-    <div class="cell" id="cli"><h3 class="t-40">Catches what patterns miss</h3><p class="body">From your terminal, Snipbin also removes the exact values of secret-looking environment variables, so even a key format it has never seen stays home.</p>
+    <div class="cell" id="cli"><h3 class="t-40">Catches what patterns miss</h3><p class="body">From your terminal, Snipbin also removes the exact values of secret-looking environment variables, so it can catch a key format it has never seen.</p>
       <div class="panel term"><div class="dim">$ npx snipbin --dry-run &lt; build.log</div><div>Removed 4 secrets: secret from your environment ×2, AWS access key ×1, JWT ×1</div><div class="dim">Nothing sent. Remove --dry-run to share.</div></div></div>
   </div>
 </div></section>

@@ -164,7 +164,7 @@ export function Proof() {
             <h3 className="t-heading-40">Catches what patterns miss</h3>
             <p className="t-body">
               From your terminal, Snipbin also removes the exact values of secret-looking environment variables, so
-              even a key format it has never seen stays home.
+              it can catch a key format it has never seen.
             </p>
             <LogPanel lines={dryRunLog} />
           </div>

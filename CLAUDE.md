@@ -1,7 +1,7 @@
 # Snipbin
 
 Share terminal logs without leaking secrets.
-**Pitch:** Developers can share a failing terminal log as a link in one command, with secrets stripped on their own machine first, so pasting a CI log into Slack never leaks a key.
+**Pitch:** Developers can share a failing terminal log as a link in one command, with secrets stripped on their own machine first, so the keys it recognises never reach Slack.
 **User:** a developer sharing a failing build or test log in Slack, an issue or a PR. **Primary action:** Create link.
 
 ## Hackathon context

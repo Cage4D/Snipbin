@@ -17,7 +17,7 @@ export function Hero() {
         <div className="home-hero__under">
           <p className="t-lead" data-follow="hero">
             Developers can share a failing terminal log as a link in one command, with secrets stripped on their own
-            machine first, so pasting a CI log into Slack never leaks a key.
+            machine first, so the keys it recognises never reach Slack.
           </p>
           <div className="home-hero__actions" data-follow="hero">
             <ButtonLink href="/new">Paste a log</ButtonLink>

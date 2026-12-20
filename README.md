@@ -3,7 +3,7 @@
 Share terminal logs without leaking secrets.
 
 Developers can share a failing terminal log as a link in one command, with secrets stripped on their own machine first,
-so pasting a CI log into Slack never leaks a key.
+so the keys it recognises never reach Slack.
 
 - **Live:** https://getsnipbin.vercel.app
 - **Discipline:** Endurance, Code Olympics Winter Championship 2026. Solo entry by Cage4D.
