@@ -1,8 +1,8 @@
-import { isBasicCredentials, isJwt, isPlaceholder, isSecretAssignment, isVariedValue, looksOpaque, looksRandom } from "./checks.js";
-import { afterOnLine, pattern, privateKeyBlocks, type Matcher } from "./matchers.js";
+import { isBasicCredentials, isJwt, isPlaceholder, isPortAfterHost, isSecretAssignment, isVariedValue, looksOpaque, looksRandom } from "./checks.js";
+import { afterOnLine, anyOf, pattern, privateKeyBlocks, type Matcher } from "./matchers.js";
 
 /** Bump whenever a rule changes. The API stores the version used to re-check each paste. */
-export const RULESET_VERSION = "1.1.0";
+export const RULESET_VERSION = "1.2.0";
 
 export interface RuleInfo {
   id: string;
@@ -18,6 +18,18 @@ interface Rule extends RuleInfo {
 const DATABASE_SCHEMES = "postgres(?:ql)?|mysql2?|mariadb|mongodb|rediss?|amqps?|mssql|sqlserver|cockroachdb|clickhouse";
 
 const isRealPassword = (match: RegExpExecArray) => !isPlaceholder(match.groups?.value ?? "");
+const isUrlPassword = (match: RegExpExecArray) =>
+  isRealPassword(match) && !isPortAfterHost(match.groups?.username ?? "", match.groups?.value ?? "");
+
+/** The username in a URL. It can be an email address, so one "@" is allowed inside. */
+const URL_USERNAME = String.raw`(?<username>[^\s:@/"'<>]{0,200}(?:@[^\s:@/"'<>]{1,100})?)`;
+
+/** Names whose value is usually secret. Short words such as "key" and "pass" only count with another beside them. */
+const SECRET_NAMES = [
+  "passw(?:or)?d|secret|token|credential",
+  "(?:api|private|signing|encryption|admin|sdk)[_-]?key",
+  "(?:ssh|sudo|become|db|smtp)_pass(?![a-z])",
+].join("|");
 
 /**
  * What can follow NAME=. Each form takes escaped characters along with the rest: stopping at the
@@ -80,8 +92,8 @@ export const MATCHING_RULES: readonly Rule[] = [
   {
     id: "slack-token",
     label: "Slack token",
-    description: "Tokens starting xoxb-, xoxp-, xoxa-, xoxr- or xoxs-",
-    match: pattern(/xox[abeprs]-[\w-]{10,}/),
+    description: "Tokens starting xoxb-, xoxp-, xoxa-, xoxr-, xoxs- or xapp-",
+    match: pattern(/(?:xox[abeprs]-[\w-]{10,}|xapp-\d-[\w-]{20,})/),
   },
   {
     id: "stripe-key",
@@ -126,6 +138,36 @@ export const MATCHING_RULES: readonly Rule[] = [
     match: pattern(/dckr_[po]at_[\w-]{20,}/),
   },
   {
+    id: "linear-key",
+    label: "Linear API key",
+    description: "Keys starting lin_api_ or lin_oauth_",
+    match: pattern(/lin_(?:api|oauth)_[A-Za-z0-9]{32,}/),
+  },
+  {
+    id: "notion-token",
+    label: "Notion token",
+    description: "Tokens starting ntn_",
+    match: pattern(/ntn_[A-Za-z0-9]{40,}/),
+  },
+  {
+    id: "figma-token",
+    label: "Figma token",
+    description: "Tokens starting figd_",
+    match: pattern(/figd_[\w-]{30,}/),
+  },
+  {
+    id: "postman-key",
+    label: "Postman API key",
+    description: "PMAK- followed by two long hexadecimal parts",
+    match: pattern(/PMAK-[0-9a-f]{24}-[0-9a-f]{34,}/i),
+  },
+  {
+    id: "digitalocean-token",
+    label: "DigitalOcean token",
+    description: "Tokens starting dop_v1_, doo_v1_ or dor_v1_",
+    match: pattern(/do[por]_v1_[0-9a-f]{64,}/i),
+  },
+  {
     id: "discord-webhook",
     label: "Discord webhook URL",
     description: "The private part of a discord.com/api/webhooks address",
@@ -144,6 +186,30 @@ export const MATCHING_RULES: readonly Rule[] = [
     match: pattern(/AccountKey=(?<value>[A-Za-z0-9+/]{40,}={0,2})/i),
   },
   {
+    id: "azure-signature",
+    label: "Azure URL signature",
+    description: "The sig value in an Azure shared access URL, which lets anyone with the URL in",
+    // Addresses printed inside HTML or JSON write "&" as &amp; or \u0026.
+    match: pattern(/(?:[?&;]|\\u0026)sig=(?<value>[\w%+/-]{40,}={0,2})/, (match) => isVariedValue(match.groups?.value ?? "")),
+  },
+  {
+    id: "docker-login",
+    label: "Docker login",
+    description: "The auth value in a Docker config file, which is a username and password in base64",
+    match: pattern(/\\?"auth\\?"[ \t]{0,3}:[ \t]{0,3}\\?"(?<value>[A-Za-z0-9+/]{6,}={0,2})/, (match) =>
+      isBasicCredentials(match.groups?.value ?? ""),
+    ),
+  },
+  {
+    id: "netrc-password",
+    label: "Password in a .netrc file",
+    description: "The password after machine, login and password, on one line or three",
+    match: pattern(
+      /\bmachine\s{1,20}\S{1,200}\s{1,20}login\s{1,20}[^\s,]{1,200}\s{1,20}password[ \t]{1,20}(?<value>\S{1,})/,
+      isRealPassword,
+    ),
+  },
+  {
     id: "jwt",
     label: "JSON Web Token",
     description: "Three-part signed tokens whose first part decodes to a JSON header",
@@ -152,13 +218,20 @@ export const MATCHING_RULES: readonly Rule[] = [
   {
     id: "auth-header",
     label: "Authorization header",
-    description: "The credential in an Authorization header: Bearer, Basic or Token",
-    match: pattern(
-      /authorization[\\"']{0,3}[ \t]{0,3}(?:=>|[:=])[ \t]{0,3}[\\"']{0,3}(?:bearer|basic|token|apikey)[ \t]{1,3}(?<value>[\w.~+/=-]{4,})/i,
-      (match) => {
+    description: "The credential in an Authorization header: Bearer, Basic or Token, and Bearer values under other names",
+    match: anyOf(
+      pattern(
+        /authorization[\\"']{0,3}[ \t]{0,3}(?:=>|[:=])[ \t]{0,3}[\\"']{0,3}(?:bearer|basic|token|apikey)[ \t]{1,3}(?<value>[\w.~+/=-]{4,})/i,
+        (match) => {
+          const value = match.groups?.value ?? "";
+          return isBasicCredentials(value) || (value.length >= 12 && looksOpaque(value));
+        },
+      ),
+      // {"authHeader":"Bearer …"}: the name can be anything, so the value has to look more like a token.
+      pattern(/[\\"'=:][ \t]{0,3}bearer[ \t]{1,3}(?<value>[\w.~+/=-]{16,})/i, (match) => {
         const value = match.groups?.value ?? "";
-        return isBasicCredentials(value) || (value.length >= 12 && looksOpaque(value));
-      },
+        return /\d/.test(value) && looksOpaque(value);
+      }),
     ),
   },
   {
@@ -193,8 +266,8 @@ export const MATCHING_RULES: readonly Rule[] = [
     description: "The password part of a Postgres, MySQL, MongoDB, Redis or similar URL, keeping the rest readable",
     // Database passwords are often pasted in unescaped, so "/" and "@" are allowed inside.
     match: pattern(
-      new RegExp(`(?:${DATABASE_SCHEMES})(?:\\+[a-z0-9]{1,20})?://[^\\s:@/"'<>]{0,200}:(?<value>[^\\s"'<>]{1,200})@(?=[\\w[$.-])`, "i"),
-      isRealPassword,
+      new RegExp(`(?:${DATABASE_SCHEMES})(?:\\+[a-z0-9]{1,20})?://${URL_USERNAME}:(?<value>[^\\s"'<>]{1,200})@(?=[\\w[$.-])`, "i"),
+      isUrlPassword,
     ),
   },
   {
@@ -202,18 +275,18 @@ export const MATCHING_RULES: readonly Rule[] = [
     label: "Password in a URL",
     description: "The password part of scheme://user:password@host, keeping the rest readable",
     match: pattern(
-      /(?<![A-Za-z0-9+.-])[a-z][a-z0-9+.-]{1,20}:\/\/[^\s:@/"'<>]{0,200}:(?<value>[^\s/"'<>]{1,200})@(?=[\w[$.-])/i,
-      isRealPassword,
+      new RegExp(String.raw`(?<![A-Za-z0-9+.-])[a-z][a-z0-9+.-]{1,20}://${URL_USERNAME}:(?<value>[^\s/"'<>]{1,200})@(?=[\w[$.-])`, "i"),
+      isUrlPassword,
     ),
   },
   {
     id: "assignment-secret",
     label: "Secret value",
     description:
-      "Random-looking values given to names containing PASSWORD, SECRET, TOKEN, API_KEY, PRIVATE_KEY or CREDENTIAL",
+      "Random-looking values given to names containing PASSWORD, SECRET, TOKEN, CREDENTIAL, or a kind of key such as API_KEY, PRIVATE_KEY or SIGNING_KEY",
     match: pattern(
       new RegExp(
-        String.raw`(?:passw(?:or)?d|secret|token|api[_-]?key|private[_-]?key|credential)(?<nameEnd>[\w.-]{0,40})\\?["']?[ \t]{0,3}(?<separator>=>|[=:])[ \t]{0,3}(?:${ASSIGNED_VALUE})`,
+        String.raw`(?:${SECRET_NAMES})(?<nameEnd>[\w.-]{0,40})\\?["']?[ \t]{0,3}(?<separator>=>|[=:])[ \t]{0,3}(?:${ASSIGNED_VALUE})`,
         "i",
       ),
       (match) => {

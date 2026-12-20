@@ -25,7 +25,7 @@ const tokens = {
   "aws-access-key": [fake.awsAccessKey],
   "github-token": [fake.github, fake.githubFineGrained],
   "gitlab-token": [fake.gitlab],
-  "slack-token": [fake.slack],
+  "slack-token": [fake.slack, fake.slackApp],
   "stripe-key": [fake.stripe],
   "openai-key": [fake.openai],
   "anthropic-key": [fake.anthropic],
@@ -33,6 +33,11 @@ const tokens = {
   "npm-token": [fake.npm],
   "pypi-token": [fake.pypi],
   "docker-token": [fake.docker],
+  "linear-key": [fake.linear],
+  "notion-token": [fake.notion],
+  "figma-token": [fake.figma],
+  "postman-key": [fake.postman],
+  "digitalocean-token": [fake.digitalOcean],
   "telegram-token": [fake.telegram],
   jwt: [fake.jwt],
 };
@@ -43,12 +48,15 @@ const inContext = {
   "private-key": [fake.privateKey(), (s) => [`key:\n${s}\ndone`, s.replaceAll("\n", "\r\n"), JSON.stringify({ key: s })]],
   "discord-webhook": [fake.discordWebhookPath, (s) => [`POST https://discord.com/api/webhooks/${s} 429`, `WEBHOOK="https://discordapp.com/api/v10/webhooks/${s}"`]],
   "azure-key": [fake.azure, (s) => [`AccountName=acme;AccountKey=${s};EndpointSuffix=core.windows.net`]],
-  "auth-header": [fake.bearer, (s) => [`> Authorization: Bearer ${s}`, `{"authorization":"Bearer ${s}"}`, `Authorization: token ${s}`]],
+  "auth-header": [fake.bearer, (s) => [`> Authorization: Bearer ${s}`, `{"authorization":"Bearer ${s}"}`, `Authorization: token ${s}`, `{"authHeader":"Bearer ${s}"}`]],
+  "azure-signature": [fake.azureSignature, (s) => [`GET https://acme.blob.core.windows.net/x?sp=r&sig=${s} 403`, `"x?sp=r\\u0026sig=${s}"`]],
+  "docker-login": [fake.basic, (s) => [`"ghcr.io": { "auth": "${s}" }`]],
+  "netrc-password": [fake.password, (s) => [`machine git.acme.dev login ci password ${s}`, `machine git.acme.dev\n  login ci\n  password ${s}`]],
   "session-cookie": [fake.session, (s) => [`> Cookie: theme=dark; session_id=${s}; lang=en`, `< set-cookie: connect.sid=${s}; Path=/; HttpOnly`]],
   "curl-password": [fake.password, (s) => [`+ curl -fsS -u ci:${s} https://repo.acme.dev/x`, `curl --user 'ci:${s}' https://repo.acme.dev/x`]],
   "database-password": [fake.password, (s) => ["postgres", "mysql", "mongodb+srv", "redis", "amqp"].map((scheme) => databaseUrl(s, scheme))],
-  "url-password": [fake.password, (s) => [`https://ci:${s}@registry.acme.dev/v2/`, `cloning https://bot:${s}@git.acme.dev/shop.git`]],
-  "assignment-secret": [fake.password, (s) => [`DB_PASSWORD=${s}`, `"client_secret": "${s}"`, `apiKey: '${s}'`, `export ACME_TOKEN="${s}"`, `--password=${s}`]],
+  "url-password": [fake.password, (s) => [`https://ci:${s}@registry.acme.dev/v2/`, `cloning https://bot:${s}@git.acme.dev/shop.git`, `smtps://noreply@acme.dev:${s}@smtp.acme.dev:587`]],
+  "assignment-secret": [fake.password, (s) => [`DB_PASSWORD=${s}`, `"client_secret": "${s}"`, `apiKey: '${s}'`, `export ACME_TOKEN="${s}"`, `--password=${s}`, `SIGNING_KEY=${s}`, `ansible_ssh_pass=${s}`]],
 };
 
 const harmless = {
@@ -77,6 +85,9 @@ const harmless = {
   "Long package name": "pypi-some-long-package-name-with-many-words-in-it-and-then-more-words",
   "Windows path in JSON": String.raw`"tokenCache": "C:\\Users\\ada\\token.cache"`,
   "Password already hidden": "postgres://app:***@db:5432/shop",
+  "Password masked by CI": "postgres://app:[MASKED]@db:5432/shop",
+  "Name of a header": "API_KEY_HEADER=X-Acme-Api-Key",
+  "Setting about passwords": "PASSWORD_ALGORITHM=argon2id",
 };
 
 const knownMisses = [

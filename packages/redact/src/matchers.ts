@@ -51,6 +51,11 @@ export function afterOnLine(start: RegExp, value: Matcher, end = /\n/g): Matcher
   };
 }
 
+/** For a secret that is written in two quite different ways. */
+export function anyOf(...matchers: Matcher[]): Matcher {
+  return (text) => matchers.flatMap((match) => match(text));
+}
+
 /** Removes everything a user's own pattern matches, whatever groups it has. */
 export function wholeMatch(regex: RegExp): Matcher {
   const compiled = new RegExp(regex.source, [...new Set([...regex.flags, "g"])].join(""));

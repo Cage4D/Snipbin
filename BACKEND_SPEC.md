@@ -176,7 +176,7 @@ Rules (each has an id, a label for people, a pattern, and optional checks):
 | `aws-secret-key` | AWS secret key | 40 base64 chars after an `aws_secret_access_key`-style name | entropy |
 | `github-token` | GitHub token | `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_`, `github_pat_` prefixes | length |
 | `gitlab-token` | GitLab token | `glpat-` prefix | length |
-| `slack-token` | Slack token | `xoxb-`, `xoxp-`, `xoxa-`, `xoxs-` | — |
+| `slack-token` | Slack token | `xoxb-`, `xoxp-`, `xoxa-`, `xoxs-`, `xapp-` | — |
 | `slack-webhook` | Slack webhook URL | `hooks.slack.com/services/...` | — |
 | `stripe-key` | Stripe secret key | `sk_live_`, `sk_test_`, `rk_live_` | — |
 | `openai-key` | OpenAI API key | `sk-` / `sk-proj-` + long base62 | length |
@@ -185,17 +185,25 @@ Rules (each has an id, a label for people, a pattern, and optional checks):
 | `npm-token` | npm token | `npm_` + 36 chars | — |
 | `pypi-token` | PyPI token | `pypi-` + long base64url | mixed case and a digit |
 | `docker-token` | Docker Hub token | `dckr_pat_`, `dckr_oat_` prefixes | length |
+| `linear-key` | Linear API key | `lin_api_`, `lin_oauth_` prefixes | length |
+| `notion-token` | Notion token | `ntn_` prefix | length |
+| `figma-token` | Figma token | `figd_` prefix | length |
+| `postman-key` | Postman API key | `PMAK-` + two hex parts | length |
+| `digitalocean-token` | DigitalOcean token | `dop_v1_`, `doo_v1_`, `dor_v1_` prefixes | length |
 | `discord-webhook` | Discord webhook URL | `discord.com/api/webhooks/<id>/<token>` | length |
 | `telegram-token` | Telegram bot token | 8–10 digits, `:`, 35 characters | mixed case |
 | `azure-key` | Azure storage key | `AccountKey=` + base64 in a connection string | length |
+| `azure-signature` | Azure URL signature | `sig=` in a shared access URL | length, entropy |
+| `docker-login` | Docker login | the `"auth"` value in a Docker config | must decode to `user:password` |
+| `netrc-password` | Password in a .netrc file | `machine … login … password …` | not `$VAR` |
 | `jwt` | JSON Web Token | three base64url parts, first decodes to JSON with `alg` | decode header |
 | `private-key` | Private key | `-----BEGIN ... PRIVATE KEY-----` block, multi-line | — |
-| `auth-header` | Authorization header | the credential after `Authorization: Bearer`, `Basic` or `Token` | entropy, not a word; Basic must decode to `user:password` |
+| `auth-header` | Authorization header | the credential after `Authorization: Bearer`, `Basic` or `Token`, and after `Bearer` under any other name | entropy, not a word; Basic must decode to `user:password` |
 | `session-cookie` | Session cookie | values of cookies named like `session_id` or `connect.sid`, only in `Cookie` and `Set-Cookie` headers | ≥ 16 chars, entropy |
 | `curl-password` | Password in a curl command | `curl -u user:password` → only the password part | not `$VAR` |
 | `database-password` | Database password | the same, for database schemes (`postgres`, `mysql`, `mongodb`, `redis`, …) | not `${VAR}` |
 | `url-password` | Password in a URL | `scheme://user:password@host` → only the password part | not `${VAR}` |
-| `assignment-secret` | Secret value | `NAME=value` / `"name": "value"` where NAME contains `PASSWORD`, `SECRET`, `TOKEN`, `API_KEY`, `PRIVATE_KEY`, `CREDENTIAL` | value ≥ 8 chars (escaped quotes and backslashes count as part of it), Shannon entropy ≥ 3.0, not a placeholder (`changeme`, `xxx…`, `<…>`, `${…}`, `***`, `null`, `true/false`) |
+| `assignment-secret` | Secret value | `NAME=value` / `"name": "value"` where NAME contains `PASSWORD`, `SECRET`, `TOKEN`, `API_KEY`, `PRIVATE_KEY`, `SIGNING_KEY`, `ENCRYPTION_KEY`, `ADMIN_KEY`, `SDK_KEY`, `CREDENTIAL`, or is like `DB_PASS` | value ≥ 8 chars (escaped quotes and backslashes count as part of it), Shannon entropy ≥ 3.0, not a placeholder (`changeme`, `xxx…`, `<…>`, `${…}`, `***`, `null`, `true/false`) |
 | `known-value` | Secret from your environment | exact match of a `knownValues` entry | values < 8 chars ignored |
 
 Must **not** redact (negative corpus, tested): git SHAs, UUIDs, `sha512-…` npm integrity strings, `sha256:…` image digests, base64 in data URIs inside HTML snapshots, ordinary file paths and URLs without credentials, version strings, placeholders listed above.
@@ -219,7 +227,7 @@ Options: --title <text>  --expires 1h|1d|7d (default 1d)  --server <url> (env SN
 
 Behaviour:
 - **stdin is a TTY and no file given** → print usage and exit 2 (don't hang waiting for input).
-- **Env-value scan (P1, on by default)**: collect values of env vars whose names match `/(TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|PRIVATE_?KEY|CREDENTIAL|AUTH)/i`, except settings such as `AUTH_MODE` or `SECRETS_REGION` (judged by name, never by value), length ≥ 8, and pass them as `knownValues`. Values never leave the machine and are never printed.
+- **Env-value scan (P1, on by default)**: collect values of env vars whose names match `/(TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|PRIVATE_?KEY|SIGNING_?KEY|ENCRYPTION_?KEY|ADMIN_?KEY|SDK_?KEY|_PASS$|CREDENTIAL|AUTH)/i`, except settings such as `AUTH_MODE` or `SECRETS_REGION` (judged by name, never by value), length ≥ 8, and pass them as `knownValues`. Values never leave the machine and are never printed.
 - **Over 1 MB**: keep the **last** 1 MB (errors are at the end of logs), prepend `[snipbin: first N lines trimmed to fit 1 MB]`, and say so on stderr.
 - **Same log, same fingerprint**: line endings, progress bars and cursor codes are tidied by the same `normalizeLog` the website uses.
 - **Binary input**: refuse locally with the same rule as the server, exit 1.

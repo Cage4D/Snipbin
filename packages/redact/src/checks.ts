@@ -10,7 +10,7 @@ export function shannonEntropy(value: string): number {
 }
 
 const PLACEHOLDER =
-  /^(?:change_?me.{0,10}|your[-_].{0,60}|example.{0,20}|placeholder|redacted|removed|undefined|null|none|true|false|x{3,}|\*{3,}.{0,4}|\.{3,}|<[^>]{0,80}>|\$\{[^}]{0,80}\}|\$\([^)]{0,80}\)|\$[A-Za-z_]\w{0,60}|%[A-Za-z_]\w{0,60}%|\{\{?[^}]{0,80}\}?\}|%[sdv])$/i;
+  /^(?:change_?me.{0,10}|your[-_].{0,60}|example.{0,20}|placeholder|redacted|removed|\[(?:masked|redacted|removed|filtered|hidden|secret)[^\]]{0,40}\]|undefined|null|none|true|false|x{3,}|\*{3,}.{0,4}|\.{3,}|<[^>]{0,80}>|\$\{[^}]{0,80}\}|\$\([^)]{0,80}\)|\$[A-Za-z_]\w{0,60}|%[A-Za-z_]\w{0,60}%|\{\{?[^}]{0,80}\}?\}|%[sdv])$/i;
 
 export function isPlaceholder(value: string): boolean {
   return PLACEHOLDER.test(value);
@@ -30,6 +30,14 @@ export function isJwt(token: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * In postgres://app@db:5432/shop@v2 the text between ":" and the last "@" is a port, not a password.
+ * Only a username with its own "@" makes the two look alike.
+ */
+export function isPortAfterHost(username: string, value: string): boolean {
+  return username.includes("@") && /^\d{1,5}(?:\/|$)/.test(value);
 }
 
 /** Kebab-case words such as `sk-fading-circle-animation` share a prefix with OpenAI keys. */
@@ -52,8 +60,8 @@ export function isBasicCredentials(value: string): boolean {
   }
 }
 
-/** Names that contain a secret word but hold something else, e.g. TOKEN_FILE or SECRET_NAME. */
-const HARMLESS_NAME_END = /(?:file|path|dir|name|_id|arn|length|count|type|ttl|limit)$/i;
+/** Names that contain a secret word but hold something else, e.g. TOKEN_FILE or PASSWORD_ALGORITHM. */
+const HARMLESS_NAME_END = /(?:file|path|dir|name|_id|arn|length|count|type|ttl|limit|header|algorithm|format|backend|provider)$/i;
 const CODE_REFERENCE = /^[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*)+[;,)]?$/;
 const FUNCTION_CALL = /^(?:await|new)?[\w$.]{1,80}\(/;
 const FILE_PATH = /^(?:~|\.{1,2}|[A-Z]:)?(?:[/\\][A-Z]?[a-z0-9_.@-]+){2,}[/\\]?$/;

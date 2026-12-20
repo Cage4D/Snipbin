@@ -1,10 +1,10 @@
 # Redaction benchmark
 
-Rules version 1.1.0. Made by `pnpm bench:redact`, which you can run yourself. Every secret here is fake and
+Rules version 1.2.0. Made by `pnpm bench:redact`, which you can run yourself. Every secret here is fake and
 built at runtime, so none is in this repository.
 
-- **Caught:** 114 of 114 samples
-- **Harmless text left alone:** 25 of 25
+- **Caught:** 159 of 159 samples
+- **Harmless text left alone:** 28 of 28
 
 These samples were written by hand to cover each format in the places it turns up in logs. They show what the rules
 do; they are not a random sample of real logs, so don't read the first number as a real-world catch rate.
@@ -20,7 +20,7 @@ names the correct kind. When a name such as `TOKEN=` is the better clue, it may 
 | AWS access key | 6 of 6 | 6 of 6 |
 | GitHub token | 12 of 12 | 12 of 12 |
 | GitLab token | 6 of 6 | 6 of 6 |
-| Slack token | 6 of 6 | 6 of 6 |
+| Slack token | 12 of 12 | 12 of 12 |
 | Stripe secret key | 6 of 6 | 6 of 6 |
 | OpenAI API key | 6 of 6 | 6 of 6 |
 | Anthropic API key | 6 of 6 | 6 of 6 |
@@ -28,6 +28,11 @@ names the correct kind. When a name such as `TOKEN=` is the better clue, it may 
 | npm token | 6 of 6 | 6 of 6 |
 | PyPI token | 6 of 6 | 6 of 6 |
 | Docker Hub token | 6 of 6 | 6 of 6 |
+| Linear API key | 6 of 6 | 6 of 6 |
+| Notion token | 6 of 6 | 6 of 6 |
+| Figma token | 6 of 6 | 6 of 6 |
+| Postman API key | 6 of 6 | 6 of 6 |
+| DigitalOcean token | 6 of 6 | 6 of 6 |
 | Telegram bot token | 6 of 6 | 6 of 6 |
 | JSON Web Token | 6 of 6 | 6 of 6 |
 | AWS secret key | 3 of 3 | 3 of 3 |
@@ -35,12 +40,15 @@ names the correct kind. When a name such as `TOKEN=` is the better clue, it may 
 | Private key | 3 of 3 | 3 of 3 |
 | Discord webhook URL | 2 of 2 | 2 of 2 |
 | Azure storage key | 1 of 1 | 1 of 1 |
-| Authorization header | 3 of 3 | 3 of 3 |
+| Authorization header | 4 of 4 | 4 of 4 |
+| Azure URL signature | 2 of 2 | 2 of 2 |
+| Docker login | 1 of 1 | 1 of 1 |
+| Password in a .netrc file | 2 of 2 | 2 of 2 |
 | Session cookie | 2 of 2 | 2 of 2 |
 | Password in a curl command | 2 of 2 | 2 of 2 |
 | Database password | 5 of 5 | 5 of 5 |
-| Password in a URL | 2 of 2 | 2 of 2 |
-| Secret value | 5 of 5 | 5 of 5 |
+| Password in a URL | 3 of 3 | 3 of 3 |
+| Secret value | 7 of 7 | 7 of 7 |
 
 ## Harmless text
 
@@ -71,6 +79,9 @@ names the correct kind. When a name such as `TOKEN=` is the better clue, it may 
 | Long package name | Yes |
 | Windows path in JSON | Yes |
 | Password already hidden | Yes |
+| Password masked by CI | Yes |
+| Name of a header | Yes |
+| Setting about passwords | Yes |
 
 ## What it misses
 
@@ -97,7 +108,8 @@ For the second set, the expected results were saved before the command was first
 | Secrets caught in output from real tools | 6 of 6 | **11 of 12**, in 5 logs |
 | Environment variable values caught | not scored | **9 of 12** |
 
-The rules were improved with the first set of logs, so they now catch all 64 of those. That is no longer a blind result.
+The rules were then improved with both sets of logs: rules 1.1.0 with the first, rules 1.2.0 with the second. They now
+catch all 64 secrets in the first set and 133 of 148 in the second (134 with the correction below). Those are no longer blind results.
 
 We ran the second set again with a separate script and got the same scores. Reading the output showed three places where
 the scores above are a little off:
@@ -107,7 +119,7 @@ the scores above are a little off:
   it's 9 of 10.
 - One of the four false alarms changed nothing. The command only reported markers that were already in the log.
 
-What the second test missed:
+What the second test missed, before rules 1.2.0:
 
 - **Values with nothing naming them:** 4, such as a password in a Python list or in a PHP stack trace.
 - **Passwords after a command option:** 4, from `mysql -p…`, `ldapsearch -w` and `jarsigner`. A `.netrc` file, which also
@@ -120,7 +132,7 @@ What the second test missed:
   whose username is an email address, and a Bearer token in JSON under the name `authHeader`.
 - **Environment variables named `SIGNING_KEY` and `ENCRYPTION_KEY`:** their values stayed in the log.
 
-It also removed harmless text from three logs: a password that was already `[MASKED]`, the header name in
+It also removed harmless text from three logs, which rules 1.2.0 leave alone: a password that was already `[MASKED]`, the header name in
 `API_KEY_HEADER=`, and settings such as `PASSWORD_ALGORITHM=argon2id`.
 
 The second test has limits too. Gemini had read the source of version 0.1.0 before it wrote these logs. The logs are short,
@@ -132,6 +144,6 @@ Median of 7 runs on 1 MB of text, the largest log Snipbin accepts. Node 26.14.0,
 
 | Log | Time |
 |---|---|
-| Ordinary coloured log | 46 ms |
-| A secret on every tenth line | 95 ms |
-| One 1 MB line | 13 ms |
+| Ordinary coloured log | 45 ms |
+| A secret on every tenth line | 101 ms |
+| One 1 MB line | 14 ms |

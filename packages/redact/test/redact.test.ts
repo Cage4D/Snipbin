@@ -47,6 +47,27 @@ describe("catches", () => {
     ["database-password", `redis://:${fake.password}@cache:6379 refused`, fake.password],
     ["database-password", databaseUrl("password"), "password"],
     ["url-password", `GET https://ci:${fake.password}@registry.acme.dev/v2/`, fake.password],
+    ["slack-token", `socket=${fake.slackApp}`, fake.slackApp],
+    ["linear-key", `LINEAR_KEY=${fake.linear}`, fake.linear],
+    ["notion-token", `NOTION_INTEGRATION=${fake.notion}`, fake.notion],
+    ["figma-token", `FIGMA_PAT=${fake.figma}`, fake.figma],
+    ["postman-key", `Using ${fake.postman} for collection run`, fake.postman],
+    ["digitalocean-token", `Provider cred: ${fake.digitalOcean}`, fake.digitalOcean],
+    ["azure-signature", `https://acme.blob.core.windows.net/x?sv=2024-11-04&sp=r&sig=${fake.azureSignature}`, fake.azureSignature],
+    ["azure-signature", `"x?sp=r\\u0026sig=${fake.azureSignature}\\u0026se=1"`, fake.azureSignature],
+    ["docker-login", `"ghcr.io": { "auth": "${fake.basic}" }`, fake.basic],
+    ["netrc-password", `machine git.acme.dev login ci password ${fake.password}`, fake.password],
+    ["netrc-password", `machine git.acme.dev\n  login ci\n  password ${fake.password}\nok`, fake.password],
+    ["auth-header", `{"authHeader":"Bearer ${fake.bearer}"}`, fake.bearer],
+    ["auth-header", `{\\"upstream\\":\\"Bearer ${fake.bearer}\\"}`, fake.bearer],
+    ["url-password", `smtps://noreply@acme.dev:${fake.password}@smtp.acme.dev:587`, fake.password],
+    ["database-password", `postgres://app@acme-db:${fake.password}@db.acme.dev:5432/shop`, fake.password],
+    ["assignment-secret", `SIGNING_KEY=${fake.password}`, fake.password],
+    ["assignment-secret", `encryptionKey: "${fake.password}"`, fake.password],
+    ["assignment-secret", `ALGOLIA_ADMIN_KEY=${fake.password}`, fake.password],
+    ["assignment-secret", `LAUNCHDARKLY_SDK_KEY=${fake.launchDarkly}`, fake.launchDarkly],
+    ["assignment-secret", `-e ansible_ssh_pass=${fake.password} site.yml`, fake.password],
+    ["assignment-secret", `DB_PASS=${fake.password}`, fake.password],
     ["assignment-secret", `DB_PASSWORD=${fake.password}`, fake.password],
     ["assignment-secret", `{"client_secret": "${fake.password} x"}`, `${fake.password} x`],
     ["assignment-secret", `  apiKey: '${fake.password}',`, fake.password],
@@ -156,6 +177,30 @@ describe("leaves harmless text alone", () => {
     "Authorization: Digest username=ada, realm=acme",
     "the Authorization header: bearer format is wrong",
     "eyJust a word.then.another",
+    "postgres://app:[MASKED]@db:5432/shop",
+    "https://ci:[FILTERED]@git.acme.dev/shop.git",
+    "DB_PASSWORD=[FILTERED]",
+    "API_KEY_HEADER=X-Acme-Api-Key",
+    "PASSWORD_ALGORITHM=argon2id",
+    "TOKEN_FORMAT=opaque-v2",
+    "SECRET_BACKEND=aws-secrets-manager",
+    "postgres://app@db.acme.dev:5432/shop@v2",
+    "cloning ssh://git@git.acme.dev:2222/shop.git",
+    "http://ada@git.acme.dev:8080@mirror",
+    "https://acme.dev/x?sig=<signature>&se=1",
+    `https://acme.dev/x?sig=${"x".repeat(44)}`,
+    '"auth": "required"',
+    '"auth": "basicAuthentication"',
+    '"error": "Bearer token-based authentication required"',
+    '"error": "Bearer authentication is not supported"',
+    'headers: { Authorization: "Bearer ${token}" }',
+    "machine ci-runner-4 login failed, password rejected",
+    "machine git.acme.dev login ci password ${GIT_PASSWORD}",
+    "SIGNING_KEY_ID=A1B2C3D4E5F6",
+    "ENCRYPTION_KEY=${ENCRYPTION_KEY}",
+    "tests_passed: 1284 of 1301",
+    "lin_api_example",
+    "figd_your_token_here",
   ])("%s", (text) => {
     expect(ids(text)).toEqual([]);
   });
@@ -234,7 +279,7 @@ it("leaves nothing behind for a second scan (2,000 random mixtures)", () => {
   const next = (max: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % max;
   const pieces = [
     ...Object.values(fake).map((value) => (typeof value === "function" ? value() : value)),
-    databaseUrl(), "TOKEN=", "password: ", "cookie: sid=", "curl -u ci:", "authorization: basic ", "bot", "AccountKey=", ";", "://", ":", "@", "\"", " ", "\n", "\u001b[31m", "\u001b[0m", "\u001b]8;;", "eyJ",
+    databaseUrl(), "TOKEN=", "password: ", "cookie: sid=", "curl -u ci:", "authorization: basic ", "bot", "AccountKey=", "&sig=", "\"auth\":\"", ": bearer ", "machine h login u password ", "SIGNING_KEY=", "[MASKED]", "a@b:", ";", "://", ":", "@", "\"", " ", "\n", "\u001b[31m", "\u001b[0m", "\u001b]8;;", "eyJ",
     "aws_secret_access_key=", ["-----BEG", "IN RSA PRIVATE KEY-----"].join(""), "[REDACTED:jwt]", "https://a:", "abc123XY", "\\n", "=",
   ];
   for (let run = 0; run < 2000; run++) {
@@ -250,6 +295,7 @@ describe("speed on a 1 MB line of near-matches", () => {
     ["-----BEG", "IN PRIVATE KEY-----"].join(""), ["-----BEG", "IN PRIVATE KEY-----\n"].join("") + "A".repeat(64) + "\n", "sk-", "hooks.slack.com/services/", "glpat-", "\u001b[", "\u001b[31ma", "aws_secret", "[REDACTED:",
     // Text where each removal exposes the next match.
     fake.openai, `x${fake.jwt}`, `a://b:${fake.password}@`, `postgres://a:b@`, `TOKEN=${fake.password}`, `TOKEN=${fake.password};`, "a:b@c://",
+    "&sig=", "&sig=a1B2", "\"auth\":\"", "\"auth\":\"YTpi", ": bearer ", ": bearer a1", "machine ", "machine a login b ", "machine a login b password c ", "a://b@c", "a://b@c:", "x://a@b:c@", "postgres://a@b:1", "ntn_", "lin_api_", "PMAK-", "dop_v1_", "xapp-1-", "signing_key=", "ssh_pass",
   ];
   it.each(nearMatches.map((piece, i) => [i, piece] as const))("near-match %i", (_, piece) => {
     const line = piece.repeat(Math.ceil(1_000_000 / piece.length));
