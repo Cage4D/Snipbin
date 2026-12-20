@@ -87,6 +87,15 @@ describe("sharing", () => {
     expect(received).toEqual([]);
   });
 
+  it("counts only what it removed, not markers that were already in the log", async () => {
+    const cleaned = "TOKEN=[REDACTED:github-token]\nkey [REDACTED:stripe-key]\n";
+    const again = await run(cleaned, ["--dry-run"]);
+    expect(again.stdout).toBe(cleaned);
+    expect(again.stderr).toMatch(/^No secrets found\./);
+    const more = await run(`${cleaned}again ${fake.github}\n`, ["--dry-run", "--json"]);
+    expect(more.stderr).toMatch(/^Removed 1 secret: GitHub token ×1\n/);
+    expect(JSON.parse(more.stdout).redactions).toEqual([{ ruleId: "github-token", label: "GitHub token", count: 1 }]);
+  });
   it.each([
     ["AUTH_MODE", "production"],
     ["AUTH_PROVIDER", "cloudflare"],

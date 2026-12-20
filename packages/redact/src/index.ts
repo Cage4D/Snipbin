@@ -65,6 +65,14 @@ export function countMarkers(...texts: string[]): RemovalCount[] {
   return summarize(texts.flatMap(splitMarkers).filter((part) => typeof part !== "string"));
 }
 
+/** What one run removed: the markers in its result, without the ones that were there before. */
+export function countNewMarkers(before: string[], after: string[]): RemovalCount[] {
+  const old = new Map(countMarkers(...before).map(({ ruleId, count }) => [ruleId, count]));
+  return countMarkers(...after)
+    .map((item) => ({ ...item, count: item.count - (old.get(item.ruleId) ?? 0) }))
+    .filter(({ count }) => count > 0);
+}
+
 export function scan(text: string, options: ScanOptions = {}): Finding[] {
   const { plain, offsets } = stripAnsi(text);
   const matchers = matchersFor(options);

@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { countMarkers } from "@snipbin/redact";
+import { countNewMarkers } from "@snipbin/redact";
 import {
   BINARY_PROBLEM,
   EMPTY_PROBLEM,
@@ -8,6 +8,7 @@ import {
   isEmptyLog,
   keepEnd,
   MAX_TITLE_LENGTH,
+  normalizeLog,
   pluralize,
   toOneLine,
 } from "@snipbin/shared";
@@ -56,8 +57,10 @@ async function share(io: Io): Promise<number> {
   const rules = { knownValues: options.scanEnv ? secretEnvValues(io.env) : [], extraPatterns: options.also };
   // Clean the whole log before trimming it: a cut through a key would leave half of it unrecognisable.
   const { text, isTrimmed, trimmedLines } = keepEnd(cleanLog(log, rules));
-  const title = cleanLog(toOneLine(options.title ?? ""), rules);
-  const redactions = countMarkers(text, title);
+  const givenTitle = toOneLine(options.title ?? "");
+  const title = cleanLog(givenTitle, rules);
+  const samePartBefore = normalizeLog(log).split("\n").slice(trimmedLines).join("\n");
+  const redactions = countNewMarkers([samePartBefore, givenTitle], [text, title]);
 
   if (isTrimmed) {
     const left = trimmedLines > 0 ? `the first ${pluralize(trimmedLines, "line")} were left out` : "only the end of it was kept";
