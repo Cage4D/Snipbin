@@ -6,7 +6,7 @@ import { randomBytes } from "node:crypto";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { startPostgres } from "./postgres.mjs";
-import { root, run, start } from "./run.mjs";
+import { root, run, start, stopGroup } from "./run.mjs";
 
 const isDev = process.argv.includes("--dev");
 const webPort = Number(process.env.PORT ?? 3000);
@@ -20,7 +20,8 @@ let isStopping = false;
 async function stop(code = 0) {
   if (isStopping) return;
   isStopping = true;
-  for (const child of children) child.kill("SIGTERM");
+  const tooLong = new Promise((resolve) => setTimeout(resolve, 5000));
+  await Promise.race([Promise.all(children.map(stopGroup)), tooLong]);
   await database?.stop().catch(() => {});
   process.exit(code);
 }
@@ -55,7 +56,7 @@ async function waitForApi() {
 }
 
 function keepRunning(args, env) {
-  const child = start(args, { env });
+  const child = start(args, { env, group: true });
   child.on("exit", (code) => {
     if (isStopping) return;
     console.error(`"pnpm ${args.join(" ")}" stopped`);
@@ -70,7 +71,7 @@ try {
   await checkPort(apiPort, "API_PORT");
 
   if (!process.env.DATABASE_URL) {
-    database = await step("Starting Postgres", () => startPostgres({ dataDir: join(root, ".data") }));
+    database = await step("Starting Postgres", () => startPostgres({ dataDir: process.env.DATA_DIR ?? join(root, ".data") }));
   }
   const apiUrl = `http://localhost:${apiPort}`;
   const env = {
