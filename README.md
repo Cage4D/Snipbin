@@ -50,16 +50,24 @@ To use other ports: `PORT=3001 API_PORT=4001 pnpm start`.
 
 ## Don't take our word for it
 
-Other command-line paste sites hide secrets on the server, after your log has already arrived. Snipbin removes them
-before upload. Here's how to check that:
+Snipbin removes the secrets it recognises before your log leaves your machine. You can check that:
 
 - **Watch the request.** Open your browser's network tab and click **Create link**. The body of `POST /api/pastes` is
   already clean.
 - **Send nothing.** `npx snipbin --dry-run < build.log` prints exactly what would be uploaded.
 - **Compare the fingerprint.** The receipt shows the SHA-256 of the bytes we received. The raw link returns them:
   `curl -s 'https://getsnipbin.vercel.app/raw/<id>?ansi=1' | sha256sum`
-- **Try to break it.** Post a log with a secret straight to the API. It answers 422 `UNREDACTED_SECRET`, names the kind
-  of secret, and saves nothing.
+- **Try to break it.** Post a log with a GitHub token straight to the API. It answers 422 `UNREDACTED_SECRET`, names the
+  kind of secret, and saves nothing.
+
+The receipt has a limit. Its "0 secrets found" comes from the same rules that cleaned the log, so a secret the rules miss
+is missed twice. The receipt shows what the server received. It can't show that the log is free of secrets, so read the
+log before you share it.
+
+Other paste tools handle this differently. [paste.rs](https://paste.rs) takes the raw text, and its page doesn't mention
+secrets. [dumps](https://github.com/renanrdev/dumps) masks known secrets on its server.
+[bin](https://github.com/rexdotsh/bin) checks in its own command before uploading, like Snipbin. If it finds something, it
+refuses the log unless you ask it to mask the secret, encrypt the paste or send it anyway.
 
 ## How it fits together
 
@@ -85,10 +93,11 @@ before upload. Here's how to check that:
 
 ## Key decisions
 
-- **One detector everywhere.** Browser, terminal and server can't disagree about what a secret is, and the receipt
-  records which rules version the server used.
-- **The server refuses instead of cleaning.** If a secret does arrive, the upload fails. Quietly fixing it would mean
-  the promise was already broken.
+- **One detector everywhere.** Browser, terminal and server run the same code, and the receipt records which rules
+  version the server used. An older copy of the command can have older rules. If the server then finds something the
+  command missed, it says how to update.
+- **The server refuses instead of cleaning.** If it recognises a secret, the upload fails and nothing is saved. Quietly
+  fixing it would hide that the secret had already been sent.
 - **Match on plain text, remove from the original.** Colour codes can split a key in half, where a simple search misses
   it. The detector strips them, remembers every position, and removes the original range.
 - **Exact environment values.** From the terminal, Snipbin also removes the values of variables named like `TOKEN` or
